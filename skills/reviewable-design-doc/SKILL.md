@@ -1,9 +1,13 @@
 ---
 name: reviewable-design-doc
-description: |
-  要求・設計・アーキテクチャ・未決事項を、ブラウザ上のインラインコメントでレビュー往復する前提の設計資料 HTML として作りたい時に使う。Use this skill only when the user wants a review-ready design document that will receive inline browser comments and go through comment-driven revision cycles. レビュー完了後はHTMLコメントを読み込み、設計へ反映し、確認が必要な場合はHTMLコメントスレッドへagent返信を書き戻す。Triggers: レビュー可能な設計資料, レビュー可能なHTML, reviewable design doc, create a reviewable design doc, build a review-ready design document, レビュー終わったので確認して, コメントを反映して, ingest review comments, process review comments, reply to review comments, apply resolved comments。使用しない場面: レビュー往復を伴わない一般の HTML 化・汎用HTMLレンダリング、判断カード・意思決定資料の提示（利用環境の既定の判断資料経路を使う）、講義資料・スライド、Notion投稿だけ、既存HTMLの見た目修正だけ。Do not use for: generic HTML rendering without a review loop, decision-card or decision-material presentation, lecture materials, Notion-only publishing, or small visual tweaks to existing HTML.
+description: "要求・設計・未決事項を、ブラウザ上のインラインコメントでレビュー往復する前提の設計資料 HTML として作る。レビュー後はコメントを読み込み、設計に反映し、返信を書き戻す。「レビュー可能な設計資料」「reviewable design doc」「コメントを反映して」で使う。往復のない一般の HTML 化や判断カードは対象外。"
 argument-hint: "[設計対象またはdocument-model.json] [--review-mode standalone|review-server] [--preview local|auto|tailscale|off]"
 ---
+
+## 起動の目安（description から移した）
+
+> 要求・設計・アーキテクチャ・未決事項を、ブラウザ上のインラインコメントでレビュー往復する前提の設計資料 HTML として作りたい時に使う。Use this skill only when the user wants a review-ready design document that will receive inline browser comments and go through comment-driven revision cycles. レビュー完了後はHTMLコメントを読み込み、設計へ反映し、確認が必要な場合はHTMLコメントスレッドへagent返信を書き戻す。Triggers: レビュー可能な設計資料, レビュー可能なHTML, reviewable design doc, create a reviewable design doc, build a review-ready design document, レビュー終わったので確認して, コメントを反映して, ingest review comments, process review comments, reply to review comments, apply resolved comments。使用しない場面: レビュー往復を伴わない一般の HTML 化・汎用HTMLレンダリング、判断カード・意思決定資料の提示（利用環境の既定の判断資料経路を使う）、講義資料・スライド、Notion投稿だけ、既存HTMLの見た目修正だけ。Do not use for: generic HTML rendering without a review loop, decision-card or decision-material presentation, lecture materials, Notion-only publishing, or small visual tweaks to existing HTML.
+>
 
 # reviewable-design-doc
 

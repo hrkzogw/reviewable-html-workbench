@@ -1,10 +1,14 @@
 ---
 name: plan-preview
-description: |
-  ユーザーが「plan-preview」と名指しで依頼した場合のみ使用する skill。指定された計画本文を一時 HTML preview として表示する。名指しがない限り、プラン確認・プランのグラフィカル表示・「計画をHTMLで見たい」等の依頼でもこの skill を自動起動しない（プラン確認は利用環境の既定経路に従う）。Use this skill only when the user explicitly invokes it by the name "plan-preview". Never auto-trigger it for generic plan-review or plan-visualization requests; plan review follows the environment's default route. Triggers: ユーザーが「plan-preview」とスキル名を名指しした場合のみ / explicit invocation by the skill name "plan-preview" only。使用しない場面: 名指しのないプラン確認・プランレビュー一般、通常の最終HTML生成、レビュー可能な設計資料作成、コメント取り込み、恒久成果物の公開、外部アップロードが必要な図式化。Do not use for: any plan review that does not name this skill explicitly, final HTML artifacts, reviewable design docs, comment ingestion, permanent publication, or external-upload diagrams.
+description: "ユーザーが「plan-preview」と名指しで依頼した場合のみ使う。指定された計画本文を一時 HTML preview として表示する。名指しがなければ、プラン確認・「計画をHTMLで見たい」等でも自動起動しない。通常の最終HTML生成や設計資料は reviewable-design-doc / visual-html-renderer。"
 argument-hint: "[plan-preview-payload.json]"
 strict_procedure: true
 ---
+
+## 起動の目安（description から移した）
+
+> ユーザーが「plan-preview」と名指しで依頼した場合のみ使用する skill。指定された計画本文を一時 HTML preview として表示する。名指しがない限り、プラン確認・プランのグラフィカル表示・「計画をHTMLで見たい」等の依頼でもこの skill を自動起動しない（プラン確認は利用環境の既定経路に従う）。Use this skill only when the user explicitly invokes it by the name "plan-preview". Never auto-trigger it for generic plan-review or plan-visualization requests; plan review follows the environment's default route. Triggers: ユーザーが「plan-preview」とスキル名を名指しした場合のみ / explicit invocation by the skill name "plan-preview" only。使用しない場面: 名指しのないプラン確認・プランレビュー一般、通常の最終HTML生成、レビュー可能な設計資料作成、コメント取り込み、恒久成果物の公開、外部アップロードが必要な図式化。Do not use for: any plan review that does not name this skill explicitly, final HTML artifacts, reviewable design docs, comment ingestion, permanent publication, or external-upload diagrams.
+>
 
 # plan-preview
 

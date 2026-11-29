@@ -1,10 +1,14 @@
 ---
 name: visual-html-renderer
-description: |
-  レビュー往復（ブラウザ上のインラインコメントで指摘を受け、返信・反映する）を前提とした reviewable HTML 文書を生成・検証・プレビューしたい時に使う共通レンダラー。Use this shared renderer only when the user wants a reviewable HTML artifact — a document meant to receive inline browser review comments and go through comment-driven revision cycles. レビュー往復を伴わない一般の HTML 化には使わない。現行rendererの表現能力を前提にagentが文書モデルを直接設計し、HTML bundleとプレビューURLを提示する。Triggers: レビュー可能なHTML, レビューHTML, コメントできるHTML, レビュー用にHTML化, reviewable HTML, make this a reviewable HTML document。使用しない場面: レビュー往復を伴わない一般の HTML 化・単発ページ生成、判断カード・意思決定資料の提示（利用環境の既定の判断資料経路を使う）、プランの確認プレビュー、講義資料・スライド、設計内容そのものの作成、Notion投稿だけ、既存HTMLの軽微な見た目修正だけ。Do not use for: generic HTML output without a review loop, decision-card or decision-material presentation (use the environment's default decision-material route), plan proposal previews, lecture materials, creating the design content itself, Notion-only publishing, or minor visual tweaks to existing HTML.
+description: "レビュー往復（インラインコメントで指摘を受け、返信・反映する）を前提とした reviewable HTML を生成・検証・プレビューする共通レンダラー。「レビュー可能なHTML」「コメントできるHTML」「reviewable HTML」で使う。往復のない一般の HTML 化、判断カード、プランのプレビューは対象外。"
 argument-hint: "[document-model.json] [--output <output-root>/<date>_<slug> (絶対パス, リポジトリ外の運用側 output root)] [--preview local|auto|tailscale|off]"
 strict_procedure: true
 ---
+
+## 起動の目安（description から移した）
+
+> レビュー往復（ブラウザ上のインラインコメントで指摘を受け、返信・反映する）を前提とした reviewable HTML 文書を生成・検証・プレビューしたい時に使う共通レンダラー。Use this shared renderer only when the user wants a reviewable HTML artifact — a document meant to receive inline browser review comments and go through comment-driven revision cycles. レビュー往復を伴わない一般の HTML 化には使わない。現行rendererの表現能力を前提にagentが文書モデルを直接設計し、HTML bundleとプレビューURLを提示する。Triggers: レビュー可能なHTML, レビューHTML, コメントできるHTML, レビュー用にHTML化, reviewable HTML, make this a reviewable HTML document。使用しない場面: レビュー往復を伴わない一般の HTML 化・単発ページ生成、判断カード・意思決定資料の提示（利用環境の既定の判断資料経路を使う）、プランの確認プレビュー、講義資料・スライド、設計内容そのものの作成、Notion投稿だけ、既存HTMLの軽微な見た目修正だけ。Do not use for: generic HTML output without a review loop, decision-card or decision-material presentation (use the environment's default decision-material route), plan proposal previews, lecture materials, creating the design content itself, Notion-only publishing, or minor visual tweaks to existing HTML.
+>
 
 # visual-html-renderer
 
