@@ -67,6 +67,7 @@ def record_applied(
     unrequested = _validated_unrequested(record)
 
     applied = load_applied(root, applied_path)
+    _check_previous_cycles(entries, latest_cycle_by_thread(applied))
     cycle_no = len(applied["cycles"]) + 1
     cycle = {
         "cycle": cycle_no,
@@ -132,6 +133,44 @@ def check_applied(
         "problems": problems,
         "cycles": len(applied["cycles"]),
     }
+
+
+def latest_cycle_by_thread(applied: dict[str, Any]) -> dict[str, int]:
+    """Return, for each thread already recorded, the number of its latest cycle."""
+    latest: dict[str, int] = {}
+    for cycle in applied["cycles"]:
+        for entry in cycle.get("entries", []):
+            latest[entry["comment_id"]] = int(cycle["cycle"])
+    return latest
+
+
+def rework_ids(root: Path, threads: list[dict[str, Any]], applied_path: str = DEFAULT_APPLIED_PATH) -> list[str]:
+    """Threads waiting for the agent again after an earlier applied record (reopened)."""
+    try:
+        recorded = latest_cycle_by_thread(load_applied(root, applied_path))
+    except AppliedRecordError:
+        return []
+    return [
+        thread["id"]
+        for thread in threads
+        if thread.get("status") == "needs_agent_review" and thread["id"] in recorded
+    ]
+
+
+def _check_previous_cycles(entries: list[dict[str, Any]], latest: dict[str, int]) -> None:
+    # やり直しは前回の読みを見てから書く。前回の番号を書かせ、食い違えば止める
+    for entry in entries:
+        expected = latest.get(entry["comment_id"])
+        given = entry.get("previous_cycle")
+        if expected is None:
+            if given is not None:
+                raise AppliedRecordError(f"previous_cycle given but no earlier record: {entry['comment_id']}")
+            continue
+        if given != expected:
+            raise AppliedRecordError(
+                f"rework of {entry['comment_id']} must set previous_cycle to {expected} "
+                "(read that cycle's reading first)"
+            )
 
 
 def report_body(entry: dict[str, Any]) -> str:

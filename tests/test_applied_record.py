@@ -169,6 +169,62 @@ class CheckAppliedTest(unittest.TestCase):
             self.assertEqual(result["pending"], ["cmt-a"])
 
 
+class ReworkTest(unittest.TestCase):
+    def test_rework_entry_must_point_to_previous_cycle(self) -> None:
+        """前の回で記録したスレッドを記録し直すとき、前回の番号を求めることを見張る。
+
+        壊れたら起きる不都合: やり直しが前回の読みを見ずに書かれ、同じ読み違いを繰り返す。
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_comments(root, [_thread("cmt-a", status="resolved")])
+            first = {"entries": [{"comment_id": "cmt-a", "reading": "x", "outcome": "applied"}], "unrequested_changes": []}
+            record_applied(root, first)
+            with self.assertRaises(AppliedRecordError):
+                record_applied(root, first)
+            again = {
+                "entries": [
+                    {"comment_id": "cmt-a", "reading": "前回は x と読んだ。今回は y", "outcome": "applied", "previous_cycle": 1}
+                ],
+                "unrequested_changes": [],
+            }
+            self.assertEqual(record_applied(root, again)["cycle"], 2)
+
+    def test_wrong_previous_cycle_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_comments(root, [_thread("cmt-a", status="resolved"), _thread("cmt-b", status="resolved")])
+            record_applied(root, {"entries": [{"comment_id": "cmt-a", "reading": "x", "outcome": "applied"}], "unrequested_changes": []})
+            record_applied(root, {"entries": [{"comment_id": "cmt-b", "reading": "x", "outcome": "applied"}], "unrequested_changes": []})
+            with self.assertRaises(AppliedRecordError):
+                record_applied(
+                    root,
+                    {"entries": [{"comment_id": "cmt-a", "reading": "y", "outcome": "applied", "previous_cycle": 2}], "unrequested_changes": []},
+                )
+
+    def test_ingest_lists_reopened_recorded_threads_as_rework(self) -> None:
+        """反映を記録したあとで再オープンされたスレッドが rework_ids に出ることを見張る。
+
+        壊れたら起きる不都合: 「もう一度」の指摘が初めての指摘と区別されず、
+        前回の読みを確かめないまま同じ直し方を繰り返す。
+        期待値の出所: UI の再オープンは痕跡を残さないので、記録の側から判定すると決めた。
+        """
+        from scripts.html_review_workbench.ingest_review import ingest_review
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_comments(root, [_thread("cmt-a", status="resolved"), _thread("cmt-new", status="needs_agent_review")])
+            record_applied(root, {"entries": [{"comment_id": "cmt-a", "reading": "x", "outcome": "applied"}], "unrequested_changes": []})
+            payload = json.loads((root / "annotations/comments.json").read_text(encoding="utf-8"))
+            payload["comments"][0]["status"] = "needs_agent_review"
+            (root / "annotations/comments.json").write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+            ingest_review(root)
+
+            state = json.loads((root / "annotations/review-cycle-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["rework_ids"], ["cmt-a"])
+
+
 def _write_comments(root: Path, threads: list[dict[str, object]]) -> None:
     annotations = root / "annotations"
     annotations.mkdir(parents=True, exist_ok=True)

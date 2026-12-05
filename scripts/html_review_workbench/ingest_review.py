@@ -86,6 +86,7 @@ def ingest_review(
     store.write(payload)
 
     state = build_review_cycle_state(
+        root=root,
         document_id=str(payload["document_id"]),
         comments_path=comments_path,
         threads=threads,
@@ -121,6 +122,7 @@ def ingest_review(
 
 def build_review_cycle_state(
     *,
+    root: Path | None = None,
     document_id: str,
     comments_path: str,
     threads: list[dict[str, Any]],
@@ -143,6 +145,8 @@ def build_review_cycle_state(
             thread["id"] for thread in threads if thread.get("status") == "needs_agent_review"
         ],
         "resolved_ids": [thread["id"] for thread in threads if thread.get("status") == "resolved"],
+        # 反映を記録したあとで再オープンされたスレッド (applied_record が記録側から判定)
+        "rework_ids": _rework_ids(root, threads),
         "replacement_hints": replacement_hints(threads),
         "model_updates": model_updates,
     }
@@ -265,6 +269,14 @@ def extract_replacement(thread: dict[str, Any]) -> dict[str, str] | None:
 
 def resolve_bundle_json_path(root: Path, relative_path: str) -> Path:
     return _resolve_bundle_json_path(root, relative_path, label="state", error=ReviewIngestionError)
+
+
+def _rework_ids(root: Path | None, threads: list[dict[str, Any]]) -> list[str]:
+    if root is None:
+        return []
+    from scripts.html_review_workbench.applied_record import rework_ids
+
+    return rework_ids(root, threads)
 
 
 def _count_status(threads: list[dict[str, Any]]) -> dict[str, int]:
