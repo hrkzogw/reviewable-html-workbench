@@ -147,6 +147,7 @@ def build_review_cycle_state(
         "resolved_ids": [thread["id"] for thread in threads if thread.get("status") == "resolved"],
         # 反映を記録したあとで再オープンされたスレッド (applied_record が記録側から判定)
         "rework_ids": _rework_ids(root, threads),
+        "rework_counts": _rework_counts(root, threads),
         "replacement_hints": replacement_hints(threads),
         "model_updates": model_updates,
     }
@@ -277,6 +278,14 @@ def _rework_ids(root: Path | None, threads: list[dict[str, Any]]) -> list[str]:
     from scripts.html_review_workbench.applied_record import rework_ids
 
     return rework_ids(root, threads)
+
+
+def _rework_counts(root: Path | None, threads: list[dict[str, Any]]) -> dict[str, int]:
+    if root is None:
+        return {}
+    from scripts.html_review_workbench.applied_record import rework_counts
+
+    return rework_counts(root, threads)
 
 
 def _count_status(threads: list[dict[str, Any]]) -> dict[str, int]:

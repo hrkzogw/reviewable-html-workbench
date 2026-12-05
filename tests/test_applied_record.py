@@ -224,6 +224,30 @@ class ReworkTest(unittest.TestCase):
             state = json.loads((root / "annotations/review-cycle-state.json").read_text(encoding="utf-8"))
             self.assertEqual(state["rework_ids"], ["cmt-a"])
 
+    def test_ingest_counts_how_many_times_a_thread_was_reworked(self) -> None:
+        """同じスレッドが何回やり直しになったかを数えることを見張る。
+
+        壊れたら起きる不都合: 同じ趣旨の指摘の繰り返しに気づけず、好みとして残す合図が出ない。
+        """
+        from scripts.html_review_workbench.ingest_review import ingest_review
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_comments(root, [_thread("cmt-a", status="resolved")])
+            record_applied(root, {"entries": [{"comment_id": "cmt-a", "reading": "x", "outcome": "applied"}], "unrequested_changes": []})
+            record_applied(
+                root,
+                {"entries": [{"comment_id": "cmt-a", "reading": "y", "outcome": "applied", "previous_cycle": 1}], "unrequested_changes": []},
+            )
+            payload = json.loads((root / "annotations/comments.json").read_text(encoding="utf-8"))
+            payload["comments"][0]["status"] = "needs_agent_review"
+            (root / "annotations/comments.json").write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+            ingest_review(root)
+
+            state = json.loads((root / "annotations/review-cycle-state.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["rework_counts"], {"cmt-a": 2})
+
 
 def _write_comments(root: Path, threads: list[dict[str, object]]) -> None:
     annotations = root / "annotations"

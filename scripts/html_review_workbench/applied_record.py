@@ -157,6 +157,19 @@ def rework_ids(root: Path, threads: list[dict[str, Any]], applied_path: str = DE
     ]
 
 
+def rework_counts(root: Path, threads: list[dict[str, Any]], applied_path: str = DEFAULT_APPLIED_PATH) -> dict[str, int]:
+    """For each reopened thread, how many times it was already applied (2 以上は同じ指摘の繰り返し)."""
+    try:
+        applied = load_applied(root, applied_path)
+    except AppliedRecordError:
+        return {}
+    counts: dict[str, int] = {}
+    for cycle in applied["cycles"]:
+        for entry in cycle.get("entries", []):
+            counts[entry["comment_id"]] = counts.get(entry["comment_id"], 0) + 1
+    return {thread_id: counts[thread_id] for thread_id in rework_ids(root, threads, applied_path)}
+
+
 def _check_previous_cycles(entries: list[dict[str, Any]], latest: dict[str, int]) -> None:
     # やり直しは前回の読みを見てから書く。前回の番号を書かせ、食い違えば止める
     for entry in entries:
