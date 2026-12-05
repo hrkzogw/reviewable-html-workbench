@@ -143,6 +143,8 @@ class ProjectLayoutTest(unittest.TestCase):
                 "plan-preview-stop",
                 "ingest-review",
                 "add-reply",
+                "record-applied",
+                "check-applied",
                 "validate",
                 "check-gates",
                 "watch-comments",
@@ -161,6 +163,8 @@ class ProjectLayoutTest(unittest.TestCase):
         self.assertEqual(cli.COMMAND_CONTRACT["plan-preview-stop"]["required_options"], ("--root",))
         self.assertEqual(cli.COMMAND_CONTRACT["ingest-review"]["required_options"], ("--root",))
         self.assertEqual(cli.COMMAND_CONTRACT["add-reply"]["required_options"], ("--root", "--thread-id", "--body"))
+        self.assertEqual(cli.COMMAND_CONTRACT["record-applied"]["required_options"], ("--root", "--record"))
+        self.assertEqual(cli.COMMAND_CONTRACT["check-applied"]["required_options"], ("--root",))
         self.assertEqual(cli.COMMAND_CONTRACT["validate"]["required_options"], ("--root",))
         self.assertEqual(cli.COMMAND_CONTRACT["check-gates"]["required_options"], ("--root",))
         self.assertEqual(cli.COMMAND_CONTRACT["watch-comments"]["required_options"], ("--root",))

@@ -86,12 +86,16 @@ class CommentStore:
         kind: str,
         body: str,
         created_at: str | None = None,
+        keep_status: bool = False,
     ) -> dict[str, Any]:
         payload = self.read(document_id)
         thread = _find_thread(payload, thread_id)
         reply = make_reply(author=author, role=role, kind=kind, body=body, created_at=created_at)
         thread["replies"].append(reply)
-        thread["status"] = _status_after_reply(role)
+        if not keep_status:
+            # 反映の記録 (applied_record) は解決済みのスレッドへ報告を足すだけで、
+            # 誰の番かは変えない。keep_status はその経路専用
+            thread["status"] = _status_after_reply(role)
         self.write(payload)
         return reply
 

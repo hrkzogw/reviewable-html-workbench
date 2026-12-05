@@ -403,10 +403,25 @@ python3 -m scripts.html_review_workbench.cli check-gates \
 ユーザーがスレッドを「解決」した `comment_updated` イベントを受信したら:
 
 1. `check-gates` でゲートが `open` であることを確認する。
-2. `resolved_threads` の各スレッドについて、スレッド全体の議論を読み、修正が必要か判断する。
-3. 必要な修正を document model に適用する。
-4. `render` CLI で再生成する。
-5. `notify-update --root <dir> --message "コメント反映済み"` でブラウザに更新通知を送る。
+2. `check-applied --root <dir>` を打ち、`pending` に並ぶスレッドを今回の反映対象にする。`resolved_threads` には前の回で反映済みのものも並ぶので、そちらからは選ばない。
+3. 対象の各スレッドについて、スレッド全体の議論を読み、修正が必要か判断する。
+4. 必要な修正を document model に適用する。指摘の範囲を超えて変えたもの（言い回しの統一、隣の表の並べ替えなど）は、頼まれていない変更として控えておく。
+5. `render` CLI で再生成する。
+6. 反映の記録を JSON に書き、`record-applied --root <dir> --record <file>` で残す。対象のスレッドを 1 件も漏らさず、各件に「どう読んだか」を 1 行書く。見送ったものは `outcome: declined` と理由を書く。頼まれていない変更が無いときも `unrequested_changes: []` と明示する。各スレッドには読みと結果が返信として付き、解決済みのままになる。
+7. `check-applied --root <dir>` が exit 0 になるまで 2〜6 を繰り返す。exit 1 のままでは通知に進まない。
+8. `notify-update --root <dir> --message "コメント反映済み"` でブラウザに更新通知を送る。頼まれていない変更があれば、メッセージとチャットの両方に列挙する。
+
+反映の記録の形:
+
+```json
+{
+  "entries": [
+    {"comment_id": "cmt_x", "reading": "見出しが長くて一覧で切れる、という指摘と読んだ", "outcome": "applied"},
+    {"comment_id": "cmt_y", "reading": "節の順を逆にしたい", "outcome": "declined", "reason": "前の節の結論を受けて始まるため。代わりに冒頭に一文足した"}
+  ],
+  "unrequested_changes": ["表の列名を本文の語にそろえた"]
+}
+```
 
 ### 修正完了のブラウザ通知
 
@@ -420,7 +435,7 @@ python3 -m scripts.html_review_workbench.cli notify-update \
 
 ## Automatic Comment Reply and Resolution Gate
 
-After preview startup, monitor browser comment events with `watch-comments`. Each event line carries a `gate` object; `gate.needs_agent_review_threads` lists the threads that are waiting for your reply. On each `comment_updated` event, read those threads in full (including user replies posted after your own), run `ingest-review`, and write same-thread replies with `add-reply`. The gate is `blocked` while any thread has status `needs_agent_review`; `gate: open` only means design edits are allowed, never that there is nothing addressed to you. Before applying any document changes, run `check-gates`, then apply `resolved_threads` feedback to the document model, re-render, and use `notify-update` so the browser shows an update notice without forcing an automatic reload.
+After preview startup, monitor browser comment events with `watch-comments`. Each event line carries a `gate` object; `gate.needs_agent_review_threads` lists the threads that are waiting for your reply. On each `comment_updated` event, read those threads in full (including user replies posted after your own), run `ingest-review`, and write same-thread replies with `add-reply`. The gate is `blocked` while any thread has status `needs_agent_review`; `gate: open` only means design edits are allowed, never that there is nothing addressed to you. Before applying any document changes, run `check-gates`, take the threads listed as `pending` by `check-applied`, apply them to the document model, re-render, record a one-line reading and outcome for every one of them (plus any unrequested changes, `[]` when none) with `record-applied`, confirm `check-applied` exits 0, and only then use `notify-update` so the browser shows an update notice without forcing an automatic reload.
 
 ## CodexでのCLI呼び出し
 
@@ -517,6 +532,16 @@ python3 -m scripts.html_review_workbench.cli watch-comments \
   --root <output-dir>
 ```
 
+反映の記録と抜けの検査:
+
+```bash
+python3 -m scripts.html_review_workbench.cli record-applied \
+  --root <output-dir> \
+  --record <applied-record.json>
+python3 -m scripts.html_review_workbench.cli check-applied \
+  --root <output-dir>
+```
+
 ドキュメント更新通知をブラウザへ送信:
 
 ```bash
@@ -527,7 +552,7 @@ python3 -m scripts.html_review_workbench.cli notify-update \
 
 ## CLI Usage in Codex
 
-Use the same shared CLI as `visual-html-renderer`. Resolve the renderer repo root from this `SKILL.md`: two levels above `skills/reviewable-design-doc/SKILL.md`. Run every `python3 -m scripts.html_review_workbench.cli ...` command from that repo root. If the current workspace does not contain `scripts/html_review_workbench/cli.py`, move to the renderer repo root instead of creating fallback HTML. Use `ingest-review`, `add-reply`, `check-gates`, `watch-comments`, and `notify-update` for review cycles.
+Use the same shared CLI as `visual-html-renderer`. Resolve the renderer repo root from this `SKILL.md`: two levels above `skills/reviewable-design-doc/SKILL.md`. Run every `python3 -m scripts.html_review_workbench.cli ...` command from that repo root. If the current workspace does not contain `scripts/html_review_workbench/cli.py`, move to the renderer repo root instead of creating fallback HTML. Use `ingest-review`, `add-reply`, `check-gates`, `record-applied`, `check-applied`, `watch-comments`, and `notify-update` for review cycles.
 
 ## 完了時の確認
 
@@ -536,6 +561,7 @@ Use the same shared CLI as `visual-html-renderer`. Resolve the renderer repo roo
 - preview有効時は、レビュー用URLをユーザーへ提示している。
 - レビュー取り込み後、`annotations/review-cycle-state.json` が生成されている。
 - 回答・受領・確認依頼が必要なコメントには、`add-reply` によりHTMLコメントスレッド上のagent replyが追加されている。
+- 反映した回は `record-applied` で記録され、`check-applied` が exit 0 を返している。
 - コメント反映でユーザー確認が必要な場合は、チャットだけでなくHTMLコメントへ返信済みであることを確認している。
 
 ## 実シナリオ検証

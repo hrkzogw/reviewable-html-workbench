@@ -262,6 +262,32 @@ def _publish_comment_updated(root: Path, thread_id: str) -> None:
         return
 
 
+def record_applied_cmd(args: argparse.Namespace) -> int:
+    from scripts.html_review_workbench.applied_record import AppliedRecordError, record_applied
+
+    root = Path(args.root)
+    try:
+        record = json.loads(Path(args.record).read_text(encoding="utf-8"))
+        result = record_applied(root, record, comments_path=args.comments, agent_author=args.author)
+    except (OSError, json.JSONDecodeError, AppliedRecordError, CommentStoreError) as exc:
+        return _fail(exc)
+    for thread_id in result["thread_ids"]:
+        _publish_comment_updated(root, thread_id)
+    print(json.dumps(result, ensure_ascii=False))
+    return 0
+
+
+def check_applied_cmd(args: argparse.Namespace) -> int:
+    from scripts.html_review_workbench.applied_record import AppliedRecordError, check_applied
+
+    try:
+        result = check_applied(Path(args.root), comments_path=args.comments)
+    except (AppliedRecordError, CommentStoreError) as exc:
+        return _fail(exc)
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result["ok"] else 1
+
+
 def check_gates(args: argparse.Namespace) -> int:
     result = run_check_gate(
         Path(args.root),
@@ -436,6 +462,26 @@ _COMMAND_SPECS: tuple[_CommandSpec, ...] = (
             _CommandArg("--author", kwargs={"default": "agent"}),
         ),
         add_reply,
+    ),
+    _CommandSpec(
+        "record-applied",
+        "Append what was done for each resolved thread (reading, outcome, unrequested changes) and report it in the thread without changing its status.",
+        (
+            _CommandArg("--root", required=True),
+            _CommandArg("--record", required=True),
+            _CommandArg("--comments", kwargs={"default": "annotations/comments.json"}),
+            _CommandArg("--author", kwargs={"default": "agent"}),
+        ),
+        record_applied_cmd,
+    ),
+    _CommandSpec(
+        "check-applied",
+        "Fail when a resolved thread has no up-to-date applied record.",
+        (
+            _CommandArg("--root", required=True),
+            _CommandArg("--comments", kwargs={"default": "annotations/comments.json"}),
+        ),
+        check_applied_cmd,
     ),
     _CommandSpec(
         "check-gates",
