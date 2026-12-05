@@ -49,6 +49,11 @@ Follow the language of the latest user request for progress updates, final respo
 7. `check-model` CLIで最終render前の文書モデル品質を検査する。
 8. `render` CLIでHTML bundleを生成する。
 9. `validate` CLIでHTML、asset、comment schema、図・画像の非空を検証する。
+9a. **初見の試問（その文書を初めて見せる前の 1 回だけ）**: 会話を知らない読者に、出来上がった文書だけを読ませて分かりにくい所を見つける。レビューコメントを反映したあとの再 render と plan-preview では行わない。
+   1. `export-pdf --root <output-dir> --output <一時ディレクトリ>/doc.pdf` で PDF にする。一時ディレクトリは成果物の外に置き、題や主題が分かる名前を付けない（パスから内容が読み手に漏れないように）。Chrome が無く PDF が作れないときは試問を省き、最終応答にその旨を書く。
+   2. Agent ツールで、会話の文脈を渡さない読者を 1 人立てる（同じセッション環境の subagent。外部のモデルには渡さない）。渡すのは PDF のパスと次の 4 問だけで、作った意図や想定読者は伝えない。(1) これは何の資料で、読み終えた人に何をしてほしいのか、2 文で。(2) 説明なしでは意味が取れなかった語や記号はどれか。(3) 読まずに飛ばしたくなった段落や枠はどれか、その理由。(4) 図や表の数字・名前で、本文と合わない、または本文に出てこないものはあるか。
+   3. 読者の回答は要約せず全文を `annotations/cold-read-1.txt` に保存する（読者自身には書かせない）。
+   4. 回答で見つかった問題を document model で直し、`check-model` → `render` → `validate` をやり直す。直さなかった指摘は、理由を最終応答に 1 行ずつ書く。
 10. ユーザー向け最終HTMLでは既定で `preview` CLIを `--mode local`（127.0.0.1）で起動し、返却JSONの `url` と `stop_command` を最終応答に必ず書く。`--mode auto` / `tailscale`（tailnet 公開）は、ユーザーが別端末からの閲覧を明示した場合に限って使う。
 11. preview 起動直後に、Monitor ツールで `watch-comments` を開始する。これによりブラウザからのコメントを自動検知できるようになる。Monitor 起動コマンド: `python3 -m scripts.html_review_workbench.cli watch-comments --root <output-dir>`。自前の polling スクリプトではなく、この CLI を使うこと。イベント受信後の処理は `reviewable-design-doc` skill の「コメント自動回答と解決待ちゲート」セクションに従う。
 
@@ -62,6 +67,7 @@ Follow the language of the latest user request for progress updates, final respo
 5. Read back the model before rendering and confirm that raw or unsupported content was not dumped into the model.
 6. If image blocks request generation, use the `imagegen` skill and attach images with `attach-image`.
 7. Run `check-model`, then `render`, then `validate`, then `preview`.
+7a. **Cold read (once, before the document is first shown)**: export the rendered bundle with `export-pdf` to a neutrally named temporary directory outside the bundle, give only that PDF to a fresh subagent with no conversation context (never an external model), and ask four questions: what the document is and what the reader is asked to do (two sentences); which terms or symbols were not understandable without explanation; which paragraphs or boxes the reader would skip and why; which figure or table numbers/names disagree with or are missing from the text. Save the reader's full answer to `annotations/cold-read-1.txt`, fix the problems in the model, and re-run `check-model` → `render` → `validate`. Skip this step for re-renders after review comments, for plan previews, and when Chrome is unavailable (say so in the final response).
 8. For user-facing artifacts, use `preview --mode local` (127.0.0.1) by default and include the returned `url` and `stop_command` in the final response. Use `--mode auto` / `tailscale` (tailnet exposure) only when the user explicitly asks to view from another device.
 9. Start `watch-comments` immediately after preview startup so browser comments can be detected.
 
@@ -540,6 +546,7 @@ When `preview` returns `status: running`, include the `url` in the final respons
 
 - `index.html` と `renderer-manifest.json` が生成されている。
 - `validate` が `status: ok` を返している。
+- 初めて見せる文書では、初見の試問を済ませて `annotations/cold-read-1.txt` が残っている（省いたときは理由を最終応答に書いている）。
 - preview 有効時は提示URL、bind先、PID、停止方法をユーザーへ伝える。
 - preview は `0.0.0.0` にbindしていない。
 
