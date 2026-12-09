@@ -14,7 +14,7 @@ diagramブロックのMermaid sourceは、mermaid.js v11系が対応する記法
 | `gantt` | 期間・スケジュール |
 | `journey` | ユーザー体験の順序 |
 | `timeline` | 時系列イベント |
-| `mindmap` | 概念マップ・分類 |
+| `mindmap` | 使わない（CJK ラベルで崩れる。分類は `flowchart` の中心ノード + 枝で描く） |
 | `pie` | 割合 |
 | `gitGraph` | ブランチ・マージ |
 | `requirementDiagram` | 要件・トレーサビリティ |

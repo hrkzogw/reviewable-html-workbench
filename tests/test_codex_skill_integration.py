@@ -193,13 +193,13 @@ class CodexSkillIntegrationTest(unittest.TestCase):
         self.assertIn("attach-image", visual)
         self.assertIn("render` → `validate` → `preview", visual)
         self.assertIn("返却JSONの `url`", visual)
-        self.assertIn("Plan Mode 中の計画確認プレビュー", visual)
-        self.assertIn("`plan-preview` を使う", visual)
-        self.assertIn("Do not use this skill for Plan Mode proposal previews", visual)
+        self.assertIn("プランの確認・プレビューにはこの skill を使わない", visual)
+        self.assertIn("`plan-preview` はユーザーがその名前を出して頼んだときだけ使う", visual)
+        self.assertIn("Do not use this skill for plan review or plan previews", visual)
         self.assertNotIn("--owner-pid $$", visual)
         self.assertNotIn("--owner-pid $PPID", visual)
         self.assertIn("標準では `--owner-pid` を渡さず", visual)
-        self.assertIn("24時間アクセスが無い場合", visual)
+        self.assertIn("2時間アクセスが無い場合", visual)
 
     def test_reviewable_design_doc_builds_model_and_reports_preview_url(self) -> None:
         reviewable = (ROOT / "skills/reviewable-design-doc/SKILL.md").read_text(encoding="utf-8")
@@ -213,7 +213,7 @@ class CodexSkillIntegrationTest(unittest.TestCase):
         self.assertNotIn("--owner-pid $$", reviewable)
         self.assertNotIn("--owner-pid $PPID", reviewable)
         self.assertIn("標準では `--owner-pid` を渡さず", reviewable)
-        self.assertIn("24時間アクセスが無い場合", reviewable)
+        self.assertIn("2時間アクセスが無い場合", reviewable)
 
     def test_plan_preview_skill_guides_plan_mode_without_user_cli(self) -> None:
         """Local fork (D2): plan-preview fires only on explicit by-name requests."""

@@ -80,7 +80,7 @@ class SkillDocsGenerationTest(unittest.TestCase):
             "python3 -m scripts.html_review_workbench.cli validate",
             "python3 -m scripts.html_review_workbench.cli preview",
             "renderer repo root",
-            "24時間アクセスが無い場合",
+            "2時間アクセスが無い場合",
             "--owner-pid",
             "`build-model` は最終HTMLモデルを作るplannerではない",
         ):
@@ -100,7 +100,7 @@ class SkillDocsGenerationTest(unittest.TestCase):
             "python3 -m scripts.html_review_workbench.cli validate",
             "python3 -m scripts.html_review_workbench.cli preview",
             "renderer repo root",
-            "24時間アクセスが無い場合",
+            "2時間アクセスが無い場合",
             "--owner-pid",
             "source-capture draft",
         ):

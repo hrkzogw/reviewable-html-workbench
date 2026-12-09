@@ -22,9 +22,9 @@ HTML出力系skillの共通レンダラーとして、個別HTML生成ロジッ�
 
 Use this skill as the shared renderer for HTML-output workflows. It replaces one-off HTML generation logic with a fixed flow: understand the requested content, design the document model, run the shared CLI, validate the bundle, and return a preview URL. Heavy implementation stays in `scripts/html_review_workbench/`; this skill owns input handling, workflow order, gates, and verification.
 
-Plan Mode 中の計画確認プレビューには、このskillを使わない。その場合は `plan-preview` を使い、一時HTML previewとして扱う。`visual-html-renderer` は通常の最終HTML成果物、レポート、レビュー可能な文書のbundle生成だけを担当する。
+プランの確認・プレビューにはこの skill を使わない（利用環境の既定のプラン確認経路に従う）。`plan-preview` はユーザーがその名前を出して頼んだときだけ使う。`visual-html-renderer` は通常の最終HTML成果物、レポート、レビュー可能な文書のbundle生成だけを担当する。
 
-Do not use this skill for Plan Mode proposal previews. Route those requests to `plan-preview`; this skill is only for final HTML artifacts, reports, and reviewable document bundles.
+Do not use this skill for plan review or plan previews (follow the environment's default plan-review route). Use `plan-preview` only when the user asks for it by name; this skill is only for final HTML artifacts, reports, and reviewable document bundles.
 
 ## Strict procedure profile
 
@@ -39,7 +39,7 @@ Follow the language of the latest user request for progress updates, final respo
 
 ## 基本手順
 
-0. Plan Mode 中の計画確認プレビュー、`<proposed_plan>` の視覚確認、計画URLの追加が目的なら、このskillではなく `plan-preview` を使う。
+0. 目的がプランの確認・プレビューなら、このskillは使わない。ユーザーが `plan-preview` を名指ししたときだけ `plan-preview` を使う。
 1. 文書モデルとレンダリングオプションを確認する。
 2. 文書モデルが未指定の場合は、直前の成果物またはユーザー指定内容を読み、HTML表現設計フェーズで構成を決める。
 3. 現行rendererのブロック型に合わせて、agentが `document-model.json` を直接作る。
@@ -59,7 +59,7 @@ Follow the language of the latest user request for progress updates, final respo
 
 ## Basic Workflow
 
-0. If the request is a Plan Mode proposal preview, `<proposed_plan>` visual check, or plan preview URL request, use `plan-preview` instead of this skill.
+0. If the request is a plan review or plan preview, do not use this skill. Use `plan-preview` only when the user names it.
 1. Check the document model and rendering options.
 2. If no `document-model.json` is provided, inspect the user's content or the latest artifact and design the HTML structure yourself.
 3. Create the final `document-model.json` directly using the renderer-supported block types.
@@ -292,7 +292,7 @@ diagramブロックのMermaid sourceは、mermaid.js v11系が対応する記法
 | `gantt` | 期間・スケジュール |
 | `journey` | ユーザー体験の順序 |
 | `timeline` | 時系列イベント |
-| `mindmap` | 概念マップ・分類 |
+| `mindmap` | 使わない（CJK ラベルで崩れる。分類は `flowchart` の中心ノード + 枝で描く） |
 | `pie` | 割合 |
 | `gitGraph` | ブランチ・マージ |
 | `requirementDiagram` | 要件・トレーサビリティ |
@@ -348,7 +348,7 @@ sourceの記法が不確かな場合は mermaid.js 公式docs (https://mermaid.j
 
 ## Mermaid Kinds and Minimal Samples
 
-Use Mermaid source supported by mermaid.js v11. The bundled `mermaid.min.js` renders diagram blocks into SVG in the browser, and rendered Mermaid diagrams can be opened from the zoom button for full-screen pan / zoom inspection. Common kinds include `flowchart` / `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram`, `gantt`, `journey`, `timeline`, `mindmap`, `pie`, `gitGraph`, `requirementDiagram`, `quadrantChart`, `sankey`, `xychart-beta`, `architecture-beta`, `block-beta`, `packet-beta`, `kanban`, `radar`, `treemap`, and `zenuml`. If syntax is uncertain, check the Mermaid docs. The schema `diagram_kind` is a display grouping label and does not need to match Mermaid's internal kind name.
+Use Mermaid source supported by mermaid.js v11. The bundled `mermaid.min.js` renders diagram blocks into SVG in the browser, and rendered Mermaid diagrams can be opened from the zoom button for full-screen pan / zoom inspection. Common kinds include `flowchart` / `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram`, `gantt`, `journey`, `timeline`, `mindmap` (avoid: see diagram guidance), `pie`, `gitGraph`, `requirementDiagram`, `quadrantChart`, `sankey`, `xychart-beta`, `architecture-beta`, `block-beta`, `packet-beta`, `kanban`, `radar`, `treemap`, and `zenuml`. If syntax is uncertain, check the Mermaid docs. The schema `diagram_kind` is a display grouping label and does not need to match Mermaid's internal kind name.
 <!-- END SHARED: mermaid-kinds -->
 
 ## 見出し階層
@@ -506,7 +506,7 @@ python3 -m scripts.html_review_workbench.cli publish \
 <!-- END SHARED: cli-commands-core -->
 
 <!-- BEGIN SHARED: preview-owner-pid-note -->
-Codex / Claude では preview コマンドを一回限りの shell から起動することがあるため、標準手順では `--owner-pid` を渡さない。preview server は 24時間アクセスが無い場合に idle timeout で自動停止する。
+Codex / Claude では preview コマンドを一回限りの shell から起動することがあるため、標準手順では `--owner-pid` を渡さない。preview server は 2時間アクセスが無い場合に idle timeout で自動停止する（`--idle-timeout <秒>` で変えられる）。
 <!-- END SHARED: preview-owner-pid-note -->
 
 <!-- BEGIN SHARED: tailscale-sandbox-fallback -->
@@ -535,12 +535,12 @@ Call only the shared CLI. Resolve the renderer repo root from this `SKILL.md`: t
 
 - `preview` が `status: running` を返した場合、最終応答に `url` を必ず含める。ファイルパスだけで完了しない。
 - `preview` が `status: off` または `status: failed` の場合、URLが無い理由を明示し、可能なら同じモード指定で再実行してURL提示まで進める。
-- 標準では `--owner-pid` を渡さず、24時間アクセスが無い場合に idle timeout で自動停止させる。長寿命の所有プロセスが明確な場合だけ `--owner-pid <pid>` を使う。
+- 標準では `--owner-pid` を渡さず、2時間アクセスが無い場合に idle timeout で自動停止させる（`--idle-timeout <秒>` で変えられる）。長寿命の所有プロセスが明確な場合だけ `--owner-pid <pid>` を使う。
 - 手動停止が必要な時だけ、返却JSONの `stop_command` を使う。PIDなしで全previewを停止しない。
 
 ## Preview URL and Lifecycle
 
-When `preview` returns `status: running`, include the `url` in the final response; a file path alone is not completion. If preview is off or failed, state the reason and retry with the same mode when appropriate. Do not pass `--owner-pid` by default; the preview server stops after 24 hours without access. Use the returned `stop_command` only when manual cleanup is needed.
+When `preview` returns `status: running`, include the `url` in the final response; a file path alone is not completion. If preview is off or failed, state the reason and retry with the same mode when appropriate. Do not pass `--owner-pid` by default; the preview server stops after 2 hours without access (override with `--idle-timeout`). Use the returned `stop_command` only when manual cleanup is needed.
 
 ## 完了時の確認
 

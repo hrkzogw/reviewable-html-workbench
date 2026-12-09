@@ -103,7 +103,7 @@ TARGETS = (
             "cli_commands_core_ja": VISUAL_CLI_COMMANDS,
             "preview_owner_pid_note_ja": (
                 "Codex / Claude では preview コマンドを一回限りの shell から起動することがあるため、"
-                "標準手順では `--owner-pid` を渡さない。preview server は 24時間アクセスが無い場合に idle timeout で自動停止する。"
+                "標準手順では `--owner-pid` を渡さない。preview server は 2時間アクセスが無い場合に idle timeout で自動停止する（`--idle-timeout <秒>` で変えられる）。"
             ),
             "tailscale_sandbox_fallback_ja": (
                 "ユーザーが別端末からの閲覧を明示して `--mode auto` / `tailscale` を使う場合に限る補足: "
@@ -147,7 +147,7 @@ TARGETS = (
             "cli_commands_core_ja": REVIEWABLE_CLI_COMMANDS,
             "preview_owner_pid_note_ja": (
                 "Codex / Claude では preview コマンドを一回限りの shell から起動することがあるため、"
-                "標準手順では `--owner-pid` を渡さない。preview server は 24時間アクセスが無い場合に idle timeout で自動停止する。"
+                "標準手順では `--owner-pid` を渡さない。preview server は 2時間アクセスが無い場合に idle timeout で自動停止する（`--idle-timeout <秒>` で変えられる）。"
                 "長寿命の所有プロセスが明確に分かる場合だけ `--owner-pid <pid>` を使ってよい。"
                 "一回限りの shell の `$$` や `$PPID` は短命プロセスを指すため使わない。"
             ),

@@ -262,7 +262,7 @@ diagramブロックのMermaid sourceは、mermaid.js v11系が対応する記法
 | `gantt` | 期間・スケジュール |
 | `journey` | ユーザー体験の順序 |
 | `timeline` | 時系列イベント |
-| `mindmap` | 概念マップ・分類 |
+| `mindmap` | 使わない（CJK ラベルで崩れる。分類は `flowchart` の中心ノード + 枝で描く） |
 | `pie` | 割合 |
 | `gitGraph` | ブランチ・マージ |
 | `requirementDiagram` | 要件・トレーサビリティ |
@@ -318,7 +318,7 @@ sourceの記法が不確かな場合は mermaid.js 公式docs (https://mermaid.j
 
 ## Mermaid Kinds and Minimal Samples
 
-Use Mermaid source supported by mermaid.js v11. The bundled `mermaid.min.js` renders diagram blocks into SVG in the browser, and rendered Mermaid diagrams can be opened from the zoom button for full-screen pan / zoom inspection. Common kinds include `flowchart` / `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram`, `gantt`, `journey`, `timeline`, `mindmap`, `pie`, `gitGraph`, `requirementDiagram`, `quadrantChart`, `sankey`, `xychart-beta`, `architecture-beta`, `block-beta`, `packet-beta`, `kanban`, `radar`, `treemap`, and `zenuml`. If syntax is uncertain, check the Mermaid docs. The schema `diagram_kind` is a display grouping label and does not need to match Mermaid's internal kind name.
+Use Mermaid source supported by mermaid.js v11. The bundled `mermaid.min.js` renders diagram blocks into SVG in the browser, and rendered Mermaid diagrams can be opened from the zoom button for full-screen pan / zoom inspection. Common kinds include `flowchart` / `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram`, `gantt`, `journey`, `timeline`, `mindmap` (avoid: see diagram guidance), `pie`, `gitGraph`, `requirementDiagram`, `quadrantChart`, `sankey`, `xychart-beta`, `architecture-beta`, `block-beta`, `packet-beta`, `kanban`, `radar`, `treemap`, and `zenuml`. If syntax is uncertain, check the Mermaid docs. The schema `diagram_kind` is a display grouping label and does not need to match Mermaid's internal kind name.
 <!-- END SHARED: mermaid-kinds -->
 
 ## Design Document Model Rules
@@ -486,14 +486,14 @@ python3 -m scripts.html_review_workbench.cli preview \
 <!-- END SHARED: cli-commands-core -->
 
 <!-- BEGIN SHARED: preview-owner-pid-note -->
-Codex / Claude では preview コマンドを一回限りの shell から起動することがあるため、標準手順では `--owner-pid` を渡さない。preview server は 24時間アクセスが無い場合に idle timeout で自動停止する。長寿命の所有プロセスが明確に分かる場合だけ `--owner-pid <pid>` を使ってよい。一回限りの shell の `$$` や `$PPID` は短命プロセスを指すため使わない。
+Codex / Claude では preview コマンドを一回限りの shell から起動することがあるため、標準手順では `--owner-pid` を渡さない。preview server は 2時間アクセスが無い場合に idle timeout で自動停止する（`--idle-timeout <秒>` で変えられる）。長寿命の所有プロセスが明確に分かる場合だけ `--owner-pid <pid>` を使ってよい。一回限りの shell の `$$` や `$PPID` は短命プロセスを指すため使わない。
 <!-- END SHARED: preview-owner-pid-note -->
 
 <!-- BEGIN SHARED: tailscale-sandbox-fallback -->
 ユーザーが別端末からの閲覧を明示して `--mode auto` を使う場合に限る補足: Codex sandbox内で `tailscale ip -4` が設定ファイル読み取りに失敗する場合は、`visual-html-renderer` と同じく `python3 -m scripts.html_review_workbench.preview_host_resolve` で取得したIPv4を `HTML_REVIEW_WORKBENCH_TAILSCALE_IP` に渡してから `preview --mode auto` を起動する。
 <!-- END SHARED: tailscale-sandbox-fallback -->
 
-`preview` が `status: running` を返した場合、レビュー依頼の最終応答に `url` を必ず含める。ファイルパスだけで完了しない。標準では `--owner-pid` を渡さず、24時間アクセスが無い場合に idle timeout で自動停止させる。長寿命の所有プロセスが明確な場合だけ `--owner-pid <pid>` を使う。
+`preview` が `status: running` を返した場合、レビュー依頼の最終応答に `url` を必ず含める。ファイルパスだけで完了しない。標準では `--owner-pid` を渡さず、2時間アクセスが無い場合に idle timeout で自動停止させる（`--idle-timeout <秒>` で変えられる）。長寿命の所有プロセスが明確な場合だけ `--owner-pid <pid>` を使う。
 
 レビュー取り込み時は、最新のpreview sessionまたはユーザー指定の成果物rootから `annotations/comments.json` を読み込む。
 
