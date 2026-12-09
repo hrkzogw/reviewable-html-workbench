@@ -156,7 +156,7 @@ For comparisons with three or more axes, use `<table class="cmp">` inside `table
 
 ## 印刷と PDF
 
-ブラウザの印刷ダイアログ (`@media print`) で topbar / toc / comment rail 等の操作 UI が消え、横スクロールしていた表・コードは折り返して全内容が残る。PDF 化が必要な時だけ `python3 -m scripts.html_review_workbench.cli export-pdf --root <output-dir> [--output <pdf-path>]` を実行する (headless Chrome 必須。不在時は error JSON)。preview URL の提示が既定であり、ユーザーが PDF を明示依頼した時だけ export-pdf する。
+ブラウザの印刷ダイアログ (`@media print`) で topbar / toc / comment rail 等の操作 UI が消え、横スクロールしていた表・コードは折り返して全内容が残る。PDF 化が必要な時だけ `python3 -m scripts.html_review_workbench.cli export-pdf --root <output-dir> [--output <pdf-path>]` を実行する (headless Chrome 必須。不在時は error JSON)。preview URL の提示が既定であり、ユーザーへ渡す PDF はユーザーが明示依頼した時だけ export-pdf で作る（初見の試問で読者に渡す一時 PDF はこの限定の外）。
 
 ## Design Quality Guidance
 
@@ -164,7 +164,7 @@ When unsure about visual choices, follow four rules; explicit user direction alw
 
 Diagram and procedure guidance: (a) Prefer citing an original figure with attribution over redrawing it. (b) Do not use arrow characters or emoji as diagram symbols — use a Mermaid diagram block or inline SVG when a figure is needed. (c) Do not turn a simple linear procedure into a flowchart; use a numbered list. (d) Do not use Mermaid `mindmap`: it mis-measures CJK labels so text overflows and overlaps its node boxes (observed 2026-08-06); express radial groupings as a `flowchart` with a central node and branches. (e) In inline SVG, draw text and strokes that sit directly on the page (axis labels, row/column headings, legend captions, rules) with `fill="currentColor"` / `stroke="currentColor"` instead of hard-coded colors such as `#333`, which are legible only in the light theme and disappear against the dark theme's paper; fills of shapes and the text placed on top of those fills may keep fixed colors as long as both themes can read them.
 
-Print and PDF: browser print (`@media print`) hides chrome (topbar, toc, comment rail) and unwraps horizontal-scroll tables/code so content is preserved. Run `export-pdf` only when the user explicitly asks for a PDF (`python3 -m scripts.html_review_workbench.cli export-pdf --root <output-dir>`); preview URLs remain the default. Headless Chrome is required; missing Chrome returns an error JSON (no external service fallback).
+Print and PDF: browser print (`@media print`) hides chrome (topbar, toc, comment rail) and unwraps horizontal-scroll tables/code so content is preserved. Produce a PDF for the user with `export-pdf` only when they explicitly ask (the temporary PDF for a cold read is outside this rule) (`python3 -m scripts.html_review_workbench.cli export-pdf --root <output-dir>`); preview URLs remain the default. Headless Chrome is required; missing Chrome returns an error JSON (no external service fallback).
 <!-- END SHARED: html-design-guidance -->
 
 <!-- BEGIN SHARED: html-interactive-controls -->
@@ -374,7 +374,7 @@ agent は Monitor ツールでこのプロセスの stdout を監視する。各
    - `review-cycle-state.json` の `rework_ids` に載るスレッドは、反映を記録したあとでユーザーが再オープンした「やり直し」である。答える前に `annotations/applied.json` からそのスレッドの前回の entry（`reading` と結果）を読み、前回の読みのどこが外れたかを返信の冒頭に書く。直し方は前回の延長で小さく動かさず、前回より大きく変える案を示す。反映するときの記録は、`reading` を「前回は〜と読んだ。今回は〜」とし、`previous_cycle` に前回の回の番号を入れる（番号が合わないと `record-applied` が止める）。
    - `rework_counts` が 2 以上のスレッドは、同じ趣旨の指摘が繰り返されている。直すだけで終えず、その好みを文書の種類ごとの約束として、利用環境の記録先（あれば）に残し、次に同じ種類の文書を作るときに先に読む。
 4. `add-reply --root <dir> --thread-id <id> --body "<reply>"` で HTML コメントスレッドに書き戻す。これによりそのスレッドの status は `needs_user_reply` になり、gate から外れる。
-5. 回答本文をコンソール（会話）にも出力する。ユーザーはブラウザとコンソールの両方で回答を確認できる。
+5. 会話には、どのスレッドに返信したかと次のアクション提案だけを書く。回答本文は会話に写さない（会話の回答はコメントの文脈から切り離されるため。上の「チャットでは補足や次のアクション提案のみ」と同じ）。
 6. 未解決のコメントにはまだ設計変更を適用しない。回答で受領を伝え、スレッド解決後に反映する旨を書く。
 7. 自動回答が完了したら、設計変更には進まず停止する。
 

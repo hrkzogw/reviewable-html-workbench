@@ -17,4 +17,4 @@
 
 ## 印刷と PDF
 
-ブラウザの印刷ダイアログ (`@media print`) で topbar / toc / comment rail 等の操作 UI が消え、横スクロールしていた表・コードは折り返して全内容が残る。PDF 化が必要な時だけ `python3 -m scripts.html_review_workbench.cli export-pdf --root <output-dir> [--output <pdf-path>]` を実行する (headless Chrome 必須。不在時は error JSON)。preview URL の提示が既定であり、ユーザーが PDF を明示依頼した時だけ export-pdf する。
+ブラウザの印刷ダイアログ (`@media print`) で topbar / toc / comment rail 等の操作 UI が消え、横スクロールしていた表・コードは折り返して全内容が残る。PDF 化が必要な時だけ `python3 -m scripts.html_review_workbench.cli export-pdf --root <output-dir> [--output <pdf-path>]` を実行する (headless Chrome 必須。不在時は error JSON)。preview URL の提示が既定であり、ユーザーへ渡す PDF はユーザーが明示依頼した時だけ export-pdf で作る（初見の試問で読者に渡す一時 PDF はこの限定の外）。
