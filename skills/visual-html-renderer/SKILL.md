@@ -45,7 +45,7 @@ Follow the language of the latest user request for progress updates, final respo
 3. 現行rendererのブロック型に合わせて、agentが `document-model.json` を直接作る。
 4. 一時的な入力退避が必要な場合だけ `build-model` で source-capture draft を作ってよい。ただし draft は最終モデルではないため、そのまま `render` へ渡さない。
 5. render前に `document-model.json` を読み返し、未再構成テキストの流し込みやrenderer非対応型の使用がないことを確認する。
-6. `image.generation_status=requested` のブロックがある場合は、`imagegen` skillで画像を生成し、`attach-image` CLIで文書モデルへ添付する。
+6. `image.generation_status=requested` のブロックがある場合は、利用環境の画像生成の経路で画像を生成し、`attach-image` CLIで文書モデルへ添付する。
 7. `check-model` CLIで最終render前の文書モデル品質を検査する。
 8. `render` CLIでHTML bundleを生成する。
 9. `validate` CLIでHTML、asset、comment schema、図・画像の非空を検証する。
@@ -65,7 +65,7 @@ Follow the language of the latest user request for progress updates, final respo
 3. Create the final `document-model.json` directly using the renderer-supported block types.
 4. Use `build-model` only as a source-capture draft when temporary input storage is needed; never pass that draft straight to `render`.
 5. Read back the model before rendering and confirm that raw or unsupported content was not dumped into the model.
-6. If image blocks request generation, use the `imagegen` skill and attach images with `attach-image`.
+6. If image blocks request generation, generate them through the environment's image-generation route and attach them with `attach-image`.
 7. Run `check-model`, then `render`, then `validate`, then `preview`.
 7a. **Cold read (once, before the document is first shown)**: export the rendered bundle with `export-pdf` to a neutrally named temporary directory outside the bundle, give only that PDF to a fresh subagent with no conversation context (never an external model), and ask four questions: what the document is and what the reader is asked to do (two sentences); which terms or symbols were not understandable without explanation; which paragraphs or boxes the reader would skip and why; which figure or table numbers/names disagree with or are missing from the text. Save the reader's full answer to `annotations/cold-read-1.txt`, fix the problems in the model, and re-run `check-model` → `render` → `validate`. Skip this step for re-renders after review comments, for plan previews, and when Chrome is unavailable (say so in the final response).
 8. For user-facing artifacts, use `preview --mode local` (127.0.0.1) by default and include the returned `url` and `stop_command` in the final response. Use `--mode auto` / `tailscale` (tailnet exposure) only when the user explicitly asks to view from another device.
@@ -454,7 +454,7 @@ Before calling `render`, read the model back and confirm the heading hierarchy, 
 - 画面イメージは実在スクリーンショットではなくmockupとして生成する。公式ロゴ、ブランド名、UIラベル、数値、根拠を入力に無い形で作らない。
 - 概念画像は直感理解の補助に限定する。事実関係、依存関係、数値、判断順を説明する場合はdiagramブロックを優先する。
 
-## CodexでのCLI呼び出し
+## CLIの呼び出し
 
 このskillは、低レベル実装へ直接importせず、共通CLIだけを呼ぶ。
 
@@ -527,7 +527,7 @@ HTML_REVIEW_WORKBENCH_TAILSCALE_IP=<tailscale-ip> \
 ユーザーが明示的にプレビュー不要と言った場合、または自動テスト・fixture検証で副作用を抑える場合だけ `--mode off` を使う。ユーザー向け成果物では `--mode off` を既定にしない。
 成果物はユーザーが直接読む最終HTMLなら `<output-root>/<YYYY-MM-DD>_<name>/`、再利用しない検証なら `<output-root>/tmp/<purpose>/` に置く（output root は運用側で定める、このリポジトリ外の永続ディレクトリ。renderer repo root や plugin cache の中に置かない）。
 
-## CLI Usage in Codex
+## CLI Usage
 
 Call only the shared CLI. Resolve the renderer repo root from this `SKILL.md`: two levels above `skills/visual-html-renderer/SKILL.md`. Run every `python3 -m scripts.html_review_workbench.cli ...` command from that repo root. If the current workspace does not contain `scripts/html_review_workbench/cli.py`, move to the renderer repo root instead of creating fallback HTML. Outputs are exempt from this rule: pass `--output` and `--root` as absolute paths under the operator-configured persistent output root outside this repository, and never write outputs inside the renderer repo root or a plugin cache. Use `--mode off` only for explicit no-preview requests or tests; user-facing artifacts should default to `--mode local`, with `auto`/`tailscale` reserved for explicit cross-device viewing requests.
 

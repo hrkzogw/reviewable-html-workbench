@@ -32,7 +32,7 @@ Follow the language of the latest user request for progress updates, final respo
 3. レビュー観点とコメントしてほしい範囲を明示する。
 4. 最初から `document-model.json` を作る。設計本文の下書きや中間成果物として `.md` を作らない。
 5. 文書モデルには、要求、制約、アーキテクチャ、代替案、意思決定、未決事項、レビュー観点を、それぞれ現行rendererで有効なHTML表現を選んだblockとして入れる。
-6. `image.generation_status=requested` のブロックがある場合は、`imagegen` skillで画像を生成し、`attach-image` CLIで文書モデルへ添付する。
+6. `image.generation_status=requested` のブロックがある場合は、利用環境の画像生成の経路で画像を生成し、`attach-image` CLIで文書モデルへ添付する。
 7. `check-model` CLIで最終render前の文書モデル品質を検査する。
 8. `render` CLIでHTML bundleを生成する。
 9. `validate` CLIでHTML bundleを検証する。
@@ -46,7 +46,7 @@ Follow the language of the latest user request for progress updates, final respo
 2. Split the material into requirements, constraints, architecture, alternatives, decisions, unresolved issues, and review points.
 3. Create `document-model.json` from the start; do not create a `.md` draft as the design body.
 4. Choose renderer-supported HTML blocks for each design unit.
-5. Generate requested images with `imagegen` and attach them before rendering.
+5. Generate requested images through the environment's image-generation route and attach them before rendering.
 6. Run `check-model`, `render`, `validate`, and `preview`.
 7. Start `watch-comments` after preview startup.
 8. When the user adds comments, ingest them, reply in the HTML thread to every thread listed in `needs_agent_review_threads`, and apply resolved feedback only after gates allow it.
@@ -329,7 +329,7 @@ This skill does not convert a `.md` draft into HTML. It designs a reviewable HTM
 
 ユーザーが「コメント入れた」「レビューした」「ingest review comments」「process review comments」「reply to review comments」「apply resolved comments」等でコメントの存在を知らせた時に開始する。文書作成（手順 1-10）とは独立したインタラクションであり、以下を毎回実行する。
 
-IMPORTANT: レビューコメントへの回答は、必ず `add-reply` CLI で HTML コメントスレッドに書き戻す。チャットだけで回答を返して終わりにしてはならない。チャットでは補足や次のアクション提案のみ行い、コメントへの実質的な回答は HTML 側に書く。
+レビューコメントへの回答は `add-reply` CLIでHTMLコメントスレッドに書き戻す。回答の本文は会話に写さず、会話では補足や次のアクション提案だけを書く。理由は下の「なぜチャット回答ではなく add-reply か」。
 
 ### 手順
 
@@ -439,7 +439,7 @@ python3 -m scripts.html_review_workbench.cli notify-update \
 
 After preview startup, monitor browser comment events with `watch-comments`. Each event line carries a `gate` object; `gate.needs_agent_review_threads` lists the threads that are waiting for your reply. On each `comment_updated` event, read those threads in full (including user replies posted after your own), run `ingest-review`, and write same-thread replies with `add-reply`. Threads in `rework_ids` were reopened after an applied record: read their previous entry in `annotations/applied.json`, say in the reply what the previous reading missed, propose a clearly bigger change than last time, and when recording it set `previous_cycle` to that earlier cycle number. When `rework_counts` is 2 or more, the same point keeps coming back: also save it as a preference for this kind of document in the environment's memory, if any, and read it before writing the next one. The gate is `blocked` while any thread has status `needs_agent_review`; `gate: open` only means design edits are allowed, never that there is nothing addressed to you. Before applying any document changes, run `check-gates`, take the threads listed as `pending` by `check-applied`, apply them to the document model, re-render, record a one-line reading and outcome for every one of them (plus any unrequested changes, `[]` when none) with `record-applied`, confirm `check-applied` exits 0, and only then use `notify-update` so the browser shows an update notice without forcing an automatic reload.
 
-## CodexでのCLI呼び出し
+## CLIの呼び出し
 
 HTML生成時は、`visual-html-renderer` と同じ共通CLI入口を使う。
 <!-- BEGIN SHARED: repo-root-resolution -->
@@ -552,7 +552,7 @@ python3 -m scripts.html_review_workbench.cli notify-update \
   --message "コメント反映済み"
 ```
 
-## CLI Usage in Codex
+## CLI Usage
 
 Use the same shared CLI as `visual-html-renderer`. Resolve the renderer repo root from this `SKILL.md`: two levels above `skills/reviewable-design-doc/SKILL.md`. Run every `python3 -m scripts.html_review_workbench.cli ...` command from that repo root. If the current workspace does not contain `scripts/html_review_workbench/cli.py`, move to the renderer repo root instead of creating fallback HTML. Use `ingest-review`, `add-reply`, `check-gates`, `record-applied`, `check-applied`, `watch-comments`, and `notify-update` for review cycles.
 
@@ -588,13 +588,13 @@ Passing unit tests and receiving valid CLI JSON are prerequisites, not real scen
 
 - 設計として未確定の内容は確定事項と分けて書く。
 - レビューコメント機能は必須で有効化する。
-- IMPORTANT: レビューコメントに回答する時は `add-reply` で HTML コメントスレッドに書き戻す。チャットで回答内容を述べただけでは回答完了にならない。
+- レビューコメントへの回答は、上の「レビューコメントへの対応」のとおり `add-reply` で書き戻す。
 - HTML低レベル実装をこのskillに重複実装しない。
 - IMPORTANT: `comments.json` を Edit ツールや直接のファイル編集で変更してはならない。コメントの追加・返信は必ず `add-reply` CLI 経由で行う。CLI はスキーマ検証を通すため、不正なデータがファイルに書き込まれることを防ぐ。
 
 ## Guards
 
-Separate unresolved design ideas from confirmed decisions. Keep review comments enabled. When answering comments, use `add-reply` to write back into the HTML thread; a chat-only answer is not completion. Do not duplicate low-level HTML implementation inside this skill.
+Separate unresolved design ideas from confirmed decisions. Keep review comments enabled. Answer review comments as in "Handling Review Comments" above, with `add-reply`. Do not duplicate low-level HTML implementation inside this skill.
 
 IMPORTANT: Never edit `comments.json` directly with the Edit tool or any file-writing tool. All comment mutations must go through the `add-reply` CLI, which enforces schema validation and prevents malformed data from being written.
 
