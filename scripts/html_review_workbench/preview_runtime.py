@@ -11,6 +11,7 @@ from collections import deque
 from functools import partial
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import socketserver
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -39,6 +40,22 @@ def resolve_sse_start_id(header_value: str | None, current_last_id: int) -> int:
         return int(header_value)
     except ValueError:
         return current_last_id
+
+
+class _NoLookupHTTPServer(ThreadingHTTPServer):
+    """名前の逆引き（socket.getfqdn）をしない ThreadingHTTPServer。
+
+    標準の HTTPServer.server_bind は server_name のために getfqdn を呼ぶ。
+    逆引きが遅い Mac（souryu で 127.0.0.1 の逆引きに 35 秒、2026-12-10）では
+    ready の合図が 5 秒の待ちに間に合わず、プレビューが起動しない。
+    server_name はこのサーバでは使わないので、bind したホストをそのまま入れる。
+    """
+
+    def server_bind(self) -> None:
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name = str(host)
+        self.server_port = port
 
 
 class CommentChangeTracker:
@@ -274,7 +291,7 @@ def serve(
     event_bus = EventBus()
     change_tracker = CommentChangeTracker()
     handler = partial(handler_class, root=root, event_bus=event_bus, change_tracker=change_tracker)
-    with ThreadingHTTPServer((bind, port), handler) as server:
+    with _NoLookupHTTPServer((bind, port), handler) as server:
         server.event_bus = event_bus
         actual_port = server.server_address[1]
         sys.stdout.buffer.write(
