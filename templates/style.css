@@ -655,6 +655,17 @@ table.cmp thead th.axis { z-index: 3; background: var(--paper-2); }
 table.cmp tbody tr:hover td { background: color-mix(in srgb, var(--brand) 4%, transparent); }
 table.cmp tbody tr:hover td.axis { background: color-mix(in srgb, var(--brand) 6%, var(--paper)); }
 table.cmp tbody tr:last-child td { border-bottom: 0; }
+/* スマホ・タブレットでは、表の見出しと左端の列を固定しない。
+   固定したセルは iOS のブラウザで 1 個ずつ別の描画面になり、表の多い文書（固定セル 2,000 個超）で
+   ページが落ちる（2026-12-15 に実機で発生、固定を外して解消）。上の sticky の規則より後ろに置く。 */
+@media (max-width: 1040px), (pointer: coarse) {
+  .block-content th,
+  .block-content th:first-child,
+  .block-content td:first-child,
+  table.cmp thead th,
+  table.cmp th.axis,
+  table.cmp td.axis { position: static; }
+}
 /* recommended column highlight */
 table.cmp col.pick, table.cmp .pick { background: color-mix(in srgb, var(--resolved) 8%, var(--paper)); }
 table.cmp th.pick { background: color-mix(in srgb, var(--resolved) 14%, var(--paper-2)); color: var(--resolved); }
