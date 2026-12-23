@@ -13,7 +13,7 @@ Create a design document that can be reviewed in the browser. This skill owns de
 3. Create `document-model.json` from the start; do not create a `.md` draft as the design body.
 4. Choose renderer-supported HTML blocks for each design unit.
 5. Generate requested images through the environment's image-generation route and attach them before rendering.
-6. Run `check-model`, `render`, `validate`, and `preview`.
+6. Run `check-model`, `render`, `validate`, and `preview`. If the environment reports a relayed URL (such as a tailnet URL), give the user only that URL and leave out the `127.0.0.1` one.
 7. Start `watch-comments` after preview startup.
 8. When the user adds comments, ingest them, reply in the HTML thread to every thread listed in `needs_agent_review_threads`, and apply resolved feedback only after gates allow it.
 

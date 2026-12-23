@@ -1,6 +1,6 @@
 [project]
 name = "reviewable-html-workbench"
-version = "1.29.2+local.12"
+version = "1.29.2+local.13"
 description = "Shared scripts for reviewable HTML generation and feedback ingestion."
 requires-python = ">=3.11"
 

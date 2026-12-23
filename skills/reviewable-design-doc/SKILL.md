@@ -32,7 +32,7 @@ Follow the language of the latest user request for progress updates, final respo
 7. `check-model` CLIで最終render前の文書モデル品質を検査する。
 8. `render` CLIでHTML bundleを生成する。
 9. `validate` CLIでHTML bundleを検証する。
-10. ユーザー向け最終HTMLでは既定で `preview` CLIを `--mode local`（127.0.0.1）で起動し、返却JSONの `url` と `stop_command` を最終応答に必ず書く。`--mode auto` / `tailscale`（tailnet 公開）は、ユーザーが別端末からの閲覧を明示した場合に限って使う。
+10. ユーザー向け最終HTMLでは既定で `preview` CLIを `--mode local`（127.0.0.1）で起動し、返却JSONの `url` と `stop_command` を最終応答に必ず書く。利用環境が中継用の URL（tailnet など）を示したときは、その URL だけをユーザーに渡し、`127.0.0.1` の URL は書かない。`--mode auto` / `tailscale`（tailnet 公開）は、ユーザーが別端末からの閲覧を明示した場合に限って使う。
 11. preview 起動直後に、Monitor ツールで `watch-comments` を開始する。これによりブラウザからのコメントを自動検知できるようになる。Monitor 起動コマンド: `python3 -m scripts.html_review_workbench.cli watch-comments --root <output-dir>`。イベント受信後の処理は「コメント自動回答と解決待ちゲート」セクションに従う。
 12. ユーザーがコメントを入れたら「レビューコメントへの対応」セクションに従う。
 
@@ -419,7 +419,7 @@ Codex / Claude では preview コマンドを一回限りの shell から起動�
 ユーザーが別端末からの閲覧を明示して `--mode auto` を使う場合に限る補足: Codex sandbox内で `tailscale ip -4` が設定ファイル読み取りに失敗する場合は、`visual-html-renderer` と同じく `python3 -m scripts.html_review_workbench.preview_host_resolve` で取得したIPv4を `HTML_REVIEW_WORKBENCH_TAILSCALE_IP` に渡してから `preview --mode auto` を起動する。
 <!-- END SHARED: tailscale-sandbox-fallback -->
 
-`preview` が `status: running` を返した場合、レビュー依頼の最終応答に `url` を必ず含める。ファイルパスだけで完了しない。標準では `--owner-pid` を渡さず、2時間アクセスが無い場合に idle timeout で自動停止させる（`--idle-timeout <秒>` で変えられる）。長寿命の所有プロセスが明確な場合だけ `--owner-pid <pid>` を使う。
+`preview` が `status: running` を返した場合、レビュー依頼の最終応答に `url` を必ず含める（中継用の URL が示されたときは、そちらだけ）。ファイルパスだけで完了しない。標準では `--owner-pid` を渡さず、2時間アクセスが無い場合に idle timeout で自動停止させる（`--idle-timeout <秒>` で変えられる）。長寿命の所有プロセスが明確な場合だけ `--owner-pid <pid>` を使う。
 
 レビュー取り込み時は、最新のpreview sessionまたはユーザー指定の成果物rootから `annotations/comments.json` を読み込む。
 

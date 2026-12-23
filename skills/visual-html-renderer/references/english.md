@@ -19,7 +19,7 @@ Do not use this skill for plan review or plan previews (follow the environment's
 6. If image blocks request generation, generate them through the environment's image-generation route and attach them with `attach-image`.
 7. Run `check-model`, then `render`, then `validate`, then `preview`.
 7a. **Cold read (once, before the document is first shown)**: export the rendered bundle with `export-pdf` to a neutrally named temporary directory outside the bundle, give only that PDF to a fresh subagent with no conversation context (never an external model), and ask four questions: what the document is and what the reader is asked to do (two sentences); which terms or symbols were not understandable without explanation; which paragraphs or boxes the reader would skip and why; which figure or table numbers/names disagree with or are missing from the text. Save the reader's full answer to `annotations/cold-read-1.txt`, fix the problems in the model, and re-run `check-model` → `render` → `validate`. Skip this step for re-renders after review comments, for plan previews, and when Chrome is unavailable (say so in the final response).
-8. For user-facing artifacts, use `preview --mode local` (127.0.0.1) by default and include the returned `url` and `stop_command` in the final response. Use `--mode auto` / `tailscale` (tailnet exposure) only when the user explicitly asks to view from another device.
+8. For user-facing artifacts, use `preview --mode local` (127.0.0.1) by default and include the returned `url` and `stop_command` in the final response. If the environment reports a relayed URL (such as a tailnet URL), give the user only that URL and leave out the `127.0.0.1` one. Use `--mode auto` / `tailscale` (tailnet exposure) only when the user explicitly asks to view from another device.
 9. Start `watch-comments` immediately after preview startup so browser comments can be detected.
 
 <!-- BEGIN SHARED: html-style-classes -->
@@ -95,7 +95,7 @@ Call only the shared CLI. Resolve the renderer repo root from this `SKILL.md`: t
 
 ## Preview URL and Lifecycle
 
-When `preview` returns `status: running`, include the `url` in the final response; a file path alone is not completion. If preview is off or failed, state the reason and retry with the same mode when appropriate. Do not pass `--owner-pid` by default; the preview server stops after 2 hours without access (override with `--idle-timeout`). Use the returned `stop_command` only when manual cleanup is needed.
+When `preview` returns `status: running`, include the `url` in the final response (only the relayed URL when one was reported); a file path alone is not completion. If preview is off or failed, state the reason and retry with the same mode when appropriate. Do not pass `--owner-pid` by default; the preview server stops after 2 hours without access (override with `--idle-timeout`). Use the returned `stop_command` only when manual cleanup is needed.
 
 ## Real Scenario Verification
 

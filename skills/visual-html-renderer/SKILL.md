@@ -48,7 +48,7 @@ Follow the language of the latest user request for progress updates, final respo
    2. Agent ツールで、会話の文脈を渡さない読者を 1 人立てる（同じセッション環境の subagent。外部のモデルには渡さない）。渡すのは PDF のパスと次の 4 問だけで、作った意図や想定読者は伝えない。(1) これは何の資料で、読み終えた人に何をしてほしいのか、2 文で。(2) 説明なしでは意味が取れなかった語や記号はどれか。(3) 読まずに飛ばしたくなった段落や枠はどれか、その理由。(4) 図や表の数字・名前で、本文と合わない、または本文に出てこないものはあるか。
    3. 読者の回答は要約せず全文を `annotations/cold-read-1.txt` に保存する（読者自身には書かせない）。
    4. 回答で見つかった問題を document model で直し、`check-model` → `render` → `validate` をやり直す。直さなかった指摘は、理由を最終応答に 1 行ずつ書く。
-10. ユーザー向け最終HTMLでは既定で `preview` CLIを `--mode local`（127.0.0.1）で起動し、返却JSONの `url` と `stop_command` を最終応答に必ず書く。`--mode auto` / `tailscale`（tailnet 公開）は、ユーザーが別端末からの閲覧を明示した場合に限って使う。
+10. ユーザー向け最終HTMLでは既定で `preview` CLIを `--mode local`（127.0.0.1）で起動し、返却JSONの `url` と `stop_command` を最終応答に必ず書く。利用環境が中継用の URL（tailnet など）を示したときは、その URL だけをユーザーに渡し、`127.0.0.1` の URL は書かない。`--mode auto` / `tailscale`（tailnet 公開）は、ユーザーが別端末からの閲覧を明示した場合に限って使う。
 11. preview 起動直後に、Monitor ツールで `watch-comments` を開始する。これによりブラウザからのコメントを自動検知できるようになる。Monitor 起動コマンド: `python3 -m scripts.html_review_workbench.cli watch-comments --root <output-dir>`。自前の polling スクリプトではなく、この CLI を使うこと。イベント受信後の処理は `reviewable-design-doc` skill の「コメント自動回答と解決待ちゲート」セクションに従う。
 
 ## HTML情報設計の規約
@@ -450,7 +450,7 @@ HTML_REVIEW_WORKBENCH_TAILSCALE_IP=<tailscale-ip> \
 
 ## Preview URL提示とライフサイクル
 
-- `preview` が `status: running` を返した場合、最終応答に `url` を必ず含める。ファイルパスだけで完了しない。
+- `preview` が `status: running` を返した場合、最終応答に `url` を必ず含める（中継用の URL が示されたときは、そちらだけ）。ファイルパスだけで完了しない。
 - `preview` が `status: off` または `status: failed` の場合、URLが無い理由を明示し、可能なら同じモード指定で再実行してURL提示まで進める。
 - 標準では `--owner-pid` を渡さず、2時間アクセスが無い場合に idle timeout で自動停止させる（`--idle-timeout <秒>` で変えられる）。長寿命の所有プロセスが明確な場合だけ `--owner-pid <pid>` を使う。
 - 手動停止が必要な時だけ、返却JSONの `stop_command` を使う。PIDなしで全previewを停止しない。
@@ -480,7 +480,7 @@ HTML_REVIEW_WORKBENCH_TAILSCALE_IP=<tailscale-ip> \
 - HTML表現設計: 使用した主要block型と、その表現にした理由。
 - 生成物: `index.html` と `renderer-manifest.json` の場所。
 - 検証: `validate` の結果。
-- preview: URL、bind先、PID、`stop_command`。
+- preview: URL（中継用の URL が示されたときは、そちらだけ）、bind先、PID、`stop_command`。
 - 未実施: 画像生成、manual-acceptance-testing 等の未実施層があれば理由。
 
 ## ガード
