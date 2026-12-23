@@ -18,13 +18,7 @@ HTML出力系skillの共通レンダラーとして、個別HTML生成ロジッ�
 
 重い処理は `scripts/html_review_workbench/` のPython実装に委譲し、このskillは入力確認、呼び出し順、ガード、検証を担当する。
 
-## Role
-
-Use this skill as the shared renderer for HTML-output workflows. It replaces one-off HTML generation logic with a fixed flow: understand the requested content, design the document model, run the shared CLI, validate the bundle, and return a preview URL. Heavy implementation stays in `scripts/html_review_workbench/`; this skill owns input handling, workflow order, gates, and verification.
-
 プランの確認・プレビューにはこの skill を使わない（利用環境の既定のプラン確認経路に従う）。`plan-preview` はユーザーがその名前を出して頼んだときだけ使う。`visual-html-renderer` は通常の最終HTML成果物、レポート、レビュー可能な文書のbundle生成だけを担当する。
-
-Do not use this skill for plan review or plan previews (follow the environment's default plan-review route). Use `plan-preview` only when the user asks for it by name; this skill is only for final HTML artifacts, reports, and reviewable document bundles.
 
 ## Strict procedure profile
 
@@ -35,7 +29,7 @@ Do not use this skill for plan review or plan previews (follow the environment's
 
 ## 言語方針 / Language behavior
 
-Follow the language of the latest user request for progress updates, final responses, preview handoff text, and user-facing summaries. 日本語の依頼には日本語で、英語の依頼には英語で返す。入力本文や引用内容は、ユーザーが翻訳を求めない限り勝手に翻訳しない。HTML内の見出しや本文は、元資料の言語、ユーザーの指定、レビュー対象読者に合わせる。
+Follow the language of the latest user request for progress updates, final responses, preview handoff text, and user-facing summaries. 日本語の依頼には日本語で、英語の依頼には英語で返す。入力本文や引用内容は、ユーザーが翻訳を求めない限り勝手に翻訳しない。HTML内の見出しや本文は、元資料の言語、ユーザーの指定、レビュー対象読者に合わせる。 英語の節は `references/english.md` にある（下の日本語の節と同じ内容なので、日本語で作業できるなら読まない）。
 
 ## 基本手順
 
@@ -56,20 +50,6 @@ Follow the language of the latest user request for progress updates, final respo
    4. 回答で見つかった問題を document model で直し、`check-model` → `render` → `validate` をやり直す。直さなかった指摘は、理由を最終応答に 1 行ずつ書く。
 10. ユーザー向け最終HTMLでは既定で `preview` CLIを `--mode local`（127.0.0.1）で起動し、返却JSONの `url` と `stop_command` を最終応答に必ず書く。`--mode auto` / `tailscale`（tailnet 公開）は、ユーザーが別端末からの閲覧を明示した場合に限って使う。
 11. preview 起動直後に、Monitor ツールで `watch-comments` を開始する。これによりブラウザからのコメントを自動検知できるようになる。Monitor 起動コマンド: `python3 -m scripts.html_review_workbench.cli watch-comments --root <output-dir>`。自前の polling スクリプトではなく、この CLI を使うこと。イベント受信後の処理は `reviewable-design-doc` skill の「コメント自動回答と解決待ちゲート」セクションに従う。
-
-## Basic Workflow
-
-0. If the request is a plan review or plan preview, do not use this skill. Use `plan-preview` only when the user names it.
-1. Check the document model and rendering options.
-2. If no `document-model.json` is provided, inspect the user's content or the latest artifact and design the HTML structure yourself.
-3. Create the final `document-model.json` directly using the renderer-supported block types.
-4. Use `build-model` only as a source-capture draft when temporary input storage is needed; never pass that draft straight to `render`.
-5. Read back the model before rendering and confirm that raw or unsupported content was not dumped into the model.
-6. If image blocks request generation, generate them through the environment's image-generation route and attach them with `attach-image`.
-7. Run `check-model`, then `render`, then `validate`, then `preview`.
-7a. **Cold read (once, before the document is first shown)**: export the rendered bundle with `export-pdf` to a neutrally named temporary directory outside the bundle, give only that PDF to a fresh subagent with no conversation context (never an external model), and ask four questions: what the document is and what the reader is asked to do (two sentences); which terms or symbols were not understandable without explanation; which paragraphs or boxes the reader would skip and why; which figure or table numbers/names disagree with or are missing from the text. Save the reader's full answer to `annotations/cold-read-1.txt`, fix the problems in the model, and re-run `check-model` → `render` → `validate`. Skip this step for re-renders after review comments, for plan previews, and when Chrome is unavailable (say so in the final response).
-8. For user-facing artifacts, use `preview --mode local` (127.0.0.1) by default and include the returned `url` and `stop_command` in the final response. Use `--mode auto` / `tailscale` (tailnet exposure) only when the user explicitly asks to view from another device.
-9. Start `watch-comments` immediately after preview startup so browser comments can be detected.
 
 ## HTML情報設計の規約
 
@@ -158,12 +138,6 @@ HTML出力はテキスト変換ではなく、最終HTML bundleの情報設計�
 - 段落を文字の大きさで強調しない。強調したい段落があるなら、それは推奨・決定・注意のいずれかなので、`reco` / `decision-panel` / `callout` block のうち内容に合うものを使う。文書全体の導入は `metadata.deck` が担うので、節（`heading_level: 3`）ごとに導入段落を作らない。章（`heading_level: 2`）の冒頭の導入段落は置く。
 - これらは class 指定だけで効く。`style` 属性の直書きで同等の見た目を再実装しない。
 - 色は `metadata.palette` の `brand` / `brand_soft` だけ主題に合わせて上書きできる。コントラスト比は `check-model` / `render` / `validate` が WCAG 4.5:1 で検査し、不足すると error で止まる (brand は最も薄い地色との比、brand_soft は本文色との比、両方指定時は 2 色の相互比も見る)。
-
-## Style Classes Available in html Blocks
-
-The bundled `style.css` ships ready-to-use presentation classes for `html` blocks. When the content contains comparisons, ratings, recommendations, or decisions, do not stop at bare `<table>` / `<p>`: use `table-wrap` + `table-cap` (numbered table captions), `axis-sub` (header sub-labels), `rate good|mid|low r1..r5` with five `pip` elements (dot ratings), `tag-yes` / `tag-no` / `tag-cell-note` (availability cells), `num` (tabular figures), `reco` + `reco-tag` (recommendation panel), `decision-panel` (decision box), `language-*` on `<pre><code>` for automatic syntax highlighting via bundled highlight.js (default for new docs; keep `tok-k` / `tok-f` / `tok-s` / `tok-c` / `tok-n` only for compatibility with manually colored spans), `pre.diff` with `.add` / `.del` / `.ctx` for code diffs (explain the change in prose first, then show only the needed fragment), and `dl.glossary` for term definitions at the top of the document. Automatic highlighting skips `pre.diff`, `.nohighlight`, and any `code` that already has `tok-*` descendants. Reference numbered tables from body text as "表 1" / "Table 1". These work by class alone; do not re-implement the same look with inline `style` attributes. Do not emphasize a paragraph by making its type larger — if a paragraph deserves emphasis it is a recommendation, a decision, or a warning, so use `reco`, `decision-panel`, or a `callout` block instead. The document-level intro is `metadata.deck`; do not add an intro paragraph to each `heading_level: 3` section. Each `heading_level: 2` chapter still opens with an intro paragraph.
-
-For comparisons with three or more axes, use `<table class="cmp">` inside `table-scroll`: the header row stays sticky while scrolling, `axis` on the first column keeps the comparison axis pinned during horizontal scroll, and `pick` on a `<col>`, `th`, or `td` tints the recommended option's column green. Keep plain `<table>` for narrow two-column comparisons — the sticky behavior and 720px minimum width get in the way there.
 <!-- END SHARED: html-style-classes -->
 
 <!-- BEGIN SHARED: html-design-guidance -->
@@ -187,14 +161,6 @@ For comparisons with three or more axes, use `<table class="cmp">` inside `table
 ## 印刷と PDF
 
 ブラウザの印刷ダイアログ (`@media print`) で topbar / toc / comment rail 等の操作 UI が消え、横スクロールしていた表・コードは折り返して全内容が残る。PDF 化が必要な時だけ `python3 -m scripts.html_review_workbench.cli export-pdf --root <output-dir> [--output <pdf-path>]` を実行する (headless Chrome 必須。不在時は error JSON)。preview URL の提示が既定であり、ユーザーへ渡す PDF はユーザーが明示依頼した時だけ export-pdf で作る（初見の試問で読者に渡す一時 PDF はこの限定の外）。
-
-## Design Quality Guidance
-
-When unsure about visual choices, follow four rules; explicit user direction always wins. (1) Avoid stereotypical AI-generated looks — cream (#F4F1EA) with serif display and terracotta accent, near-black with a lone acid-green pop, emoji as section markers, centering everything, uniformly large border radii, accent bars on rounded cards. (2) Structural devices must encode facts: numbered markers (01/02/03) only when the content truly is a sequence; rules, eyebrows, and labels only when they mark real divisions. (3) Documents are read, dashboards are scanned: put summaries before detail and encode state in form (rating dots, tag colors, callout stripes), not numbers alone. (4) Create spacing with `gap` in flex/grid rather than stacked per-element margins, and give wide tables/code/diagrams their own `overflow-x: auto` container (`table-scroll` for tables) so the page body never scrolls sideways.
-
-Diagram and procedure guidance: (a) Prefer citing an original figure with attribution over redrawing it. (b) Do not use arrow characters or emoji as diagram symbols — use a Mermaid diagram block or inline SVG when a figure is needed. (c) Do not turn a simple linear procedure into a flowchart; use a numbered list. (d) Do not use Mermaid `mindmap`: it mis-measures CJK labels so text overflows and overlaps its node boxes (observed 2026-08-06); express radial groupings as a `flowchart` with a central node and branches. (e) In inline SVG, draw text and strokes that sit directly on the page (axis labels, row/column headings, legend captions, rules) with `fill="currentColor"` / `stroke="currentColor"` instead of hard-coded colors such as `#333`, which are legible only in the light theme and disappear against the dark theme's paper; fills of shapes and the text placed on top of those fills may keep fixed colors as long as both themes can read them.
-
-Print and PDF: browser print (`@media print`) hides chrome (topbar, toc, comment rail) and unwraps horizontal-scroll tables/code so content is preserved. Produce a PDF for the user with `export-pdf` only when they explicitly ask (the temporary PDF for a cold read is outside this rule) (`python3 -m scripts.html_review_workbench.cli export-pdf --root <output-dir>`); preview URLs remain the default. Headless Chrome is required; missing Chrome returns an error JSON (no external service fallback).
 <!-- END SHARED: html-design-guidance -->
 
 <!-- BEGIN SHARED: html-interactive-controls -->
@@ -244,35 +210,6 @@ Print and PDF: browser print (`@media print`) hides chrome (topbar, toc, comment
 - 値の範囲を試したい、順序を決めたい、選択肢を絞りたい場面で使う。読んで終わる資料には入れない。
 - 操作した結果を agent が受け取る必要があるなら `RHWState.save()` を必ず呼ぶ。呼ばないと結果は画面上だけで消える。
 - 操作部品を入れた資料は、`preview` で server 越しに開いて動作を確認する。`file://` で開くと状態が端末間で共有されない状態の確認になる。
-
-## Interactive Controls (Try Values, Return the Result to the Session)
-
-For documents where the reader decides by manipulating rather than only reading, write controls directly into an `html` block: sliders for trying values, toggles, reorderable cards.
-
-Inline `<script>` and inline event handlers are allowed inside `html` blocks. Loading from an external host is rejected by `check-model` — both `<script src="…">` and `<link rel="stylesheet" href="https://…">` — so the bundle stays self-contained. Use the `diagram` block when you need diagram rendering.
-
-To persist what the reader manipulated, use the bundled `RHWState`. With a preview server it saves through `PUT /annotations/state/<name>.json` so state is shared across devices; without one (published standalone, opened via `file://`) it falls back to localStorage, and to memory when neither is available. The interaction never breaks.
-
-```html
-<label>duration <input type="range" id="dur" min="0" max="2000" value="300"></label>
-<output id="durOut">300</output>ms
-<script>
-  (async function () {
-    var dur = document.getElementById("dur");
-    var out = document.getElementById("durOut");
-    var saved = await window.RHWState.load("tuning");
-    if (saved && saved.duration) { dur.value = saved.duration; out.textContent = saved.duration; }
-    dur.addEventListener("input", function () {
-      out.textContent = dur.value;
-      window.RHWState.save("tuning", { duration: dur.value }, { debounce: 300 });
-    });
-  })();
-</script>
-```
-
-`<name>` accepts alphanumerics, hyphens, and underscores (64 chars max). Saved state is readable by the agent at `annotations/state/<name>.json` — that is the path by which a decision made in the browser returns to the session. Use distinct names per purpose (`tuning`, `priority-order`). For continuously moving controls (sliders, text inputs) pass `{ debounce: 300 }`: local storage is written on every call, while the server write is coalesced into one after input stops. Omit `debounce` for one-shot interactions (buttons, `dragend`, checkboxes). While a debounced write is waiting, `save()` resolves with `saved: "superseded"` — treat that as "saving" in any status display; only the final call reports the real result.
-
-Add controls only when the reader needs to try values, decide an order, or narrow options; leave them out of read-only documents. If the agent must receive the outcome, `RHWState.save()` is required — otherwise the result stays on screen and disappears. Verify interactive documents through `preview` over the server, since opening via `file://` exercises the fallback path instead.
 <!-- END SHARED: html-interactive-controls -->
 
 <!-- BEGIN SHARED: mermaid-kinds -->
@@ -345,10 +282,6 @@ diagramブロックのMermaid sourceは、mermaid.js v11系が対応する記法
         B -->|no| D[Skip]
 
 sourceの記法が不確かな場合は mermaid.js 公式docs (https://mermaid.js.org/) を参照する。schemaの `diagram_kind` は表示ラベル用のグループ名で、Mermaidの内部kind名と一致させる必要はない。
-
-## Mermaid Kinds and Minimal Samples
-
-Use Mermaid source supported by mermaid.js v11. The bundled `mermaid.min.js` renders diagram blocks into SVG in the browser, and rendered Mermaid diagrams can be opened from the zoom button for full-screen pan / zoom inspection. Common kinds include `flowchart` / `graph`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram`, `gantt`, `journey`, `timeline`, `mindmap` (avoid: see diagram guidance), `pie`, `gitGraph`, `requirementDiagram`, `quadrantChart`, `sankey`, `xychart-beta`, `architecture-beta`, `block-beta`, `packet-beta`, `kanban`, `radar`, `treemap`, and `zenuml`. If syntax is uncertain, check the Mermaid docs. The schema `diagram_kind` is a display grouping label and does not need to match Mermaid's internal kind name.
 <!-- END SHARED: mermaid-kinds -->
 
 ## 見出し階層
@@ -402,10 +335,6 @@ rendererは `<h1>` を文書タイトルに使う。本文ブロックの見出�
 
 入力がMarkdownや箇条書きで整理されていても、記号構造をそのまま変換しない。最終HTMLで読みやすい単位へ組み替えてから文書モデルにする。
 
-## HTML Information Design Rules
-
-Treat HTML output as information design for the final bundle, not as text conversion. Identify the audience, purpose, comparison axes, chronology, dependencies, steps, decisions, assumptions, and unresolved issues before writing the model. Use tables for comparisons, ordered lists for procedures, lists for parallel items, callouts for decisions or cautions, diagrams for flows and dependencies, images for useful visual explanations, and code blocks for commands or logs. Even when the input is Markdown or a list, restructure it into readable HTML blocks instead of mechanically converting the symbols.
-
 ## 入力モデル未指定時の規約
 
 ユーザーが「レビュー可能なHTMLにして」「コメントできるHTMLで」「make this a reviewable HTML document」のようにレビュー往復意図を含む自然文で依頼し、`document-model.json` を指定していない場合も、このskillを発火させる。レビュー往復意図のない一般の HTML 化依頼では発火させない。
@@ -419,10 +348,6 @@ Treat HTML output as information design for the final bundle, not as text conver
 5. `image.generation_status=requested` のブロックがある場合は画像生成と `attach-image` を完了してから、`check-model` → `render` → `validate` → `preview` まで進める。
 
 `build-model` は最終HTMLモデルを作るplannerではない。入力を安全に保持する source-capture draft を作るだけで、Markdown表・リスト・コード等の機械変換や、内容に応じた表現選択は行わない。最終HTML出力では、agentがHTML表現設計フェーズで文書モデルを直接設計する。画像生成が外部サービス送信・機密情報・ユーザー承認を要する条件に当たる場合は、該当する承認ゲートに従う。設計判断、要求整理、レビュー観点の作成が主目的の場合は `reviewable-design-doc` を使う。
-
-## When No Input Model Is Provided
-
-Natural requests that carry review-iteration intent, such as `make this a reviewable HTML document`, should still trigger this skill even without a `document-model.json`. Requests for generic HTML output without a review loop should not. Use the explicitly named file, pasted content, or latest artifact as the HTML source. Ask only when the target cannot be identified. If the target is clear, proceed into HTML information design and create `<output-root>/tmp/<purpose>/document-model.json` or `<output-root>/<YYYY-MM-DD>_<name>/document-model.json` directly (the output root is the operator-configured persistent directory outside this repository).
 
 ## render前自己レビュー
 
@@ -441,10 +366,6 @@ Natural requests that carry review-iteration intent, such as `make this a review
 - `image` blockは `source_path` が添付済みになるまで `render` しない。
 - 比較を出す箇所は `table-wrap` + `table-cap` で表に番号と表題を付けている。評価軸があるなら `rate` 等で視覚化している。
 - 推奨・決定は本文の段落に埋めず、`reco` または `decision-panel` で独立させている。
-
-## Pre-render Self Review
-
-Before calling `render`, read the model back and confirm the heading hierarchy, introductory paragraphs, supported block types, table semantics, ordered steps, callouts, diagram sources, attached images, and absence of raw unstructured dumps. Do not render until requested images have been attached and unsupported block types have been removed.
 
 ## 生成画像promptの規約
 
@@ -527,20 +448,12 @@ HTML_REVIEW_WORKBENCH_TAILSCALE_IP=<tailscale-ip> \
 ユーザーが明示的にプレビュー不要と言った場合、または自動テスト・fixture検証で副作用を抑える場合だけ `--mode off` を使う。ユーザー向け成果物では `--mode off` を既定にしない。
 成果物はユーザーが直接読む最終HTMLなら `<output-root>/<YYYY-MM-DD>_<name>/`、再利用しない検証なら `<output-root>/tmp/<purpose>/` に置く（output root は運用側で定める、このリポジトリ外の永続ディレクトリ。renderer repo root や plugin cache の中に置かない）。
 
-## CLI Usage
-
-Call only the shared CLI. Resolve the renderer repo root from this `SKILL.md`: two levels above `skills/visual-html-renderer/SKILL.md`. Run every `python3 -m scripts.html_review_workbench.cli ...` command from that repo root. If the current workspace does not contain `scripts/html_review_workbench/cli.py`, move to the renderer repo root instead of creating fallback HTML. Outputs are exempt from this rule: pass `--output` and `--root` as absolute paths under the operator-configured persistent output root outside this repository, and never write outputs inside the renderer repo root or a plugin cache. Use `--mode off` only for explicit no-preview requests or tests; user-facing artifacts should default to `--mode local`, with `auto`/`tailscale` reserved for explicit cross-device viewing requests.
-
 ## Preview URL提示とライフサイクル
 
 - `preview` が `status: running` を返した場合、最終応答に `url` を必ず含める。ファイルパスだけで完了しない。
 - `preview` が `status: off` または `status: failed` の場合、URLが無い理由を明示し、可能なら同じモード指定で再実行してURL提示まで進める。
 - 標準では `--owner-pid` を渡さず、2時間アクセスが無い場合に idle timeout で自動停止させる（`--idle-timeout <秒>` で変えられる）。長寿命の所有プロセスが明確な場合だけ `--owner-pid <pid>` を使う。
 - 手動停止が必要な時だけ、返却JSONの `stop_command` を使う。PIDなしで全previewを停止しない。
-
-## Preview URL and Lifecycle
-
-When `preview` returns `status: running`, include the `url` in the final response; a file path alone is not completion. If preview is off or failed, state the reason and retry with the same mode when appropriate. Do not pass `--owner-pid` by default; the preview server stops after 2 hours without access (override with `--idle-timeout`). Use the returned `stop_command` only when manual cleanup is needed.
 
 ## 完了時の確認
 
@@ -560,10 +473,6 @@ When `preview` returns `status: running`, include the `url` in the final respons
 
 検証の完了条件: ユーザーがブラウザ上で最終 HTML の表示を確認した時点。`validate` が `status: ok` を返したことではない。
 
-## Real Scenario Verification
-
-Passing unit tests and receiving valid CLI JSON are prerequisites, not real scenario verification. When the user asks for an operational check, create a real `document-model.json`, run `render` -> `validate` -> `preview`, provide the preview URL, and have the user confirm the rendered HTML in the browser. Verification is complete only after the browser-visible result is accepted.
-
 ## Completion receipt
 
 最終応答には次を含める。
@@ -574,8 +483,6 @@ Passing unit tests and receiving valid CLI JSON are prerequisites, not real scen
 - preview: URL、bind先、PID、`stop_command`。
 - 未実施: 画像生成、manual-acceptance-testing 等の未実施層があれば理由。
 
-Final responses must include: HTML design choices, generated `index.html` and `renderer-manifest.json` paths, validation result, preview URL/bind/PID/`stop_command`, and any unperformed verification layers with reasons.
-
 ## ガード
 
 - レンダラーは内容判断を作らない。
@@ -584,6 +491,3 @@ Final responses must include: HTML design choices, generated `index.html` and `r
 - Preview Runtime は `0.0.0.0` にbindしない。
 - 外部サービスへ投稿・アップロードする場合は別途承認ゲートを通す。
 
-## Guards
-
-The renderer does not invent content decisions. Diagrams only support the provided structure. Do not open the browser automatically; return the URL. Never bind Preview Runtime to `0.0.0.0`. Any external posting, upload, or service transmission requires the appropriate approval gate.

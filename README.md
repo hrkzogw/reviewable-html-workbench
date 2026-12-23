@@ -106,7 +106,7 @@ codex plugin marketplace add ./reviewable-html-workbench
 codex plugin add reviewable-html-workbench@reviewable-html-workbench-local
 ```
 
-Codex installs plugins as a whole plugin. It does not currently install only one language variant of this plugin. This plugin keeps one shared runtime and includes both English and Japanese skill instructions.
+Codex installs plugins as a whole plugin. It does not currently install only one language variant of this plugin. This plugin keeps one shared runtime and includes both English and Japanese skill instructions: `SKILL.md` holds the Japanese text, and `references/english.md` next to it holds the English text.
 
 ## Quick Start
 
@@ -374,7 +374,7 @@ Claude Code には、生成したページを `claude.ai` 上に公開する `Ar
 
 環境変数 `CLAUDE_CODE_DISABLE_ARTIFACT` でも同じ判定になるため、どちらか一方で足ります。`permissions.deny` と違い、呼び出しを拒否するのではなく tool 自体がセッションに現れなくなります。`/config` 画面の `Artifacts` トグルでも切り替えられますが、そちらは `~/.claude.json` へ書かれて version 管理の外に出るため、設定を dotfiles に残したい場合は `settings.json` を使ってください。
 
-Codex CLI は plugin 全体を導入する形で、現行の公開操作では言語だけを選んでインストールする方式ではありません。この plugin は同じ runtime に英語・日本語の skill 文書を同梱します。
+Codex CLI は plugin 全体を導入する形で、現行の公開操作では言語だけを選んでインストールする方式ではありません。この plugin は同じ runtime に英語・日本語の skill 文書を同梱します（日本語は `SKILL.md`、英語は隣の `references/english.md`）。
 
 テストは次のコマンドで実行します。
 

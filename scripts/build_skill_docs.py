@@ -22,6 +22,10 @@ class SkillDocTarget:
     fragments: tuple[str, ...]
     variables: dict[str, str]
 
+    @property
+    def english_path(self) -> Path:
+        return self.path.parent / "references" / "english.md"
+
 
 VISUAL_CLI_COMMANDS = """```bash
 python3 -m scripts.html_review_workbench.cli build-model \\
@@ -168,47 +172,42 @@ def main() -> int:
     args = parser.parse_args()
 
     changed = False
-    for target in TARGETS:
-        current = target.path.read_text(encoding="utf-8")
-        generated = render_target(current, target)
+    for target, path, lang in ((t, p, lang) for t in TARGETS for p, lang in ((t.path, "ja"), (t.english_path, "en"))):
+        current = path.read_text(encoding="utf-8")
+        generated = render_target(current, target, lang)
         if current == generated:
             continue
         changed = True
         if args.check:
-            sys.stderr.write(f"skill doc drift: {target.path.relative_to(ROOT)}\n")
+            sys.stderr.write(f"skill doc drift: {path.relative_to(ROOT)}\n")
             sys.stderr.writelines(
                 difflib.unified_diff(
                     current.splitlines(keepends=True),
                     generated.splitlines(keepends=True),
-                    fromfile=str(target.path.relative_to(ROOT)),
-                    tofile=f"{target.path.relative_to(ROOT)} (generated)",
+                    fromfile=str(path.relative_to(ROOT)),
+                    tofile=f"{path.relative_to(ROOT)} (generated)",
                 )
             )
         else:
-            target.path.write_text(generated, encoding="utf-8")
+            path.write_text(generated, encoding="utf-8")
 
     if args.check and changed:
         return 1
     return 0
 
 
-def render_target(text: str, target: SkillDocTarget) -> str:
+def render_target(text: str, target: SkillDocTarget, lang: str) -> str:
     rendered = text
     for name in target.fragments:
-        rendered = replace_fragment(rendered, name, render_fragment(name, target.variables))
+        rendered = replace_fragment(rendered, name, render_fragment(name, target.variables, lang))
     return rendered
 
 
-def render_fragment(name: str, variables: dict[str, str]) -> str:
-    parts = []
-    for lang in ("ja", "en"):
-        path = FRAGMENTS_DIR / f"{name}.{lang}.md"
-        if not path.is_file():
-            raise FileNotFoundError(path)
-        rendered = apply_variables(path.read_text(encoding="utf-8").rstrip("\n"), variables)
-        if rendered:
-            parts.append(rendered)
-    return "\n\n".join(parts)
+def render_fragment(name: str, variables: dict[str, str], lang: str) -> str:
+    path = FRAGMENTS_DIR / f"{name}.{lang}.md"
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    return apply_variables(path.read_text(encoding="utf-8").rstrip("\n"), variables)
 
 
 def apply_variables(template: str, variables: dict[str, str]) -> str:

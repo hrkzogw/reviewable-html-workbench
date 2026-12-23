@@ -21,6 +21,8 @@ SKILL_PATHS = (
     ROOT / "skills/visual-html-renderer/SKILL.md",
     ROOT / "skills/reviewable-design-doc/SKILL.md",
 )
+ENGLISH_PATHS = tuple(path.parent / "references/english.md" for path in SKILL_PATHS)
+GENERATED_PATHS = SKILL_PATHS + ENGLISH_PATHS
 
 
 class SkillDocsGenerationTest(unittest.TestCase):
@@ -48,10 +50,28 @@ class SkillDocsGenerationTest(unittest.TestCase):
         )
 
     def test_generator_rewrite_is_idempotent(self) -> None:
-        before = {path: path.read_text(encoding="utf-8") for path in SKILL_PATHS}
+        before = {path: path.read_text(encoding="utf-8") for path in GENERATED_PATHS}
         subprocess.run([sys.executable, "scripts/build_skill_docs.py"], cwd=ROOT, check=True)
-        after = {path: path.read_text(encoding="utf-8") for path in SKILL_PATHS}
+        after = {path: path.read_text(encoding="utf-8") for path in GENERATED_PATHS}
         self.assertEqual(before, after)
+
+    def test_english_text_lives_only_in_the_reference_file(self) -> None:
+        for name in FRAGMENTS:
+            text = (ROOT / "docs/skill-fragments" / f"{name}.en.md").read_text(encoding="utf-8").strip()
+            if not text:
+                continue
+            for skill, english in zip(SKILL_PATHS, ENGLISH_PATHS):
+                self.assertNotIn(text, skill.read_text(encoding="utf-8"))
+                self.assertIn(text, english.read_text(encoding="utf-8"))
+        for skill in SKILL_PATHS:
+            self.assertIn("references/english.md", skill.read_text(encoding="utf-8"))
+
+    def test_no_english_section_returns_to_skill_md(self) -> None:
+        allowed = {"## Strict procedure profile", "## Completion receipt"}
+        for skill in SKILL_PATHS:
+            headings = [line for line in skill.read_text(encoding="utf-8").splitlines() if line.startswith("## ")]
+            english = {line for line in headings if line.isascii()} - allowed
+            self.assertEqual(english, set(), f"move these sections of {skill.parent.name} to references/english.md")
 
     def test_shared_markers_cover_expected_fragments(self) -> None:
         for path in SKILL_PATHS:
@@ -61,9 +81,9 @@ class SkillDocsGenerationTest(unittest.TestCase):
                 self.assertIn(f"<!-- END SHARED: {name} -->", text)
 
     def test_generator_preserves_non_shared_regions(self) -> None:
-        before = {path: _without_shared_regions(path.read_text(encoding="utf-8")) for path in SKILL_PATHS}
+        before = {path: _without_shared_regions(path.read_text(encoding="utf-8")) for path in GENERATED_PATHS}
         subprocess.run([sys.executable, "scripts/build_skill_docs.py"], cwd=ROOT, check=True)
-        after = {path: _without_shared_regions(path.read_text(encoding="utf-8")) for path in SKILL_PATHS}
+        after = {path: _without_shared_regions(path.read_text(encoding="utf-8")) for path in GENERATED_PATHS}
         self.assertEqual(before, after)
 
     def test_generated_skills_still_satisfy_codex_integration_pins(self) -> None:
