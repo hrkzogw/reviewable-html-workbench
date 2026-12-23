@@ -32,6 +32,7 @@ Follow the language of the latest user request for progress updates, final respo
 7. `check-model` CLIで最終render前の文書モデル品質を検査する。
 8. `render` CLIでHTML bundleを生成する。
 9. `validate` CLIでHTML bundleを検証する。
+9a. その設計資料を初めて見せる前に 1 回だけ、`visual-html-renderer` の `SKILL.md` にある手順 9a「初見の試問」を行う。コメントを反映したあとの再 render では行わない。
 10. ユーザー向け最終HTMLでは既定で `preview` CLIを `--mode local`（127.0.0.1）で起動し、返却JSONの `url` と `stop_command` を最終応答に必ず書く。利用環境が中継用の URL（tailnet など）を示したときは、その URL だけをユーザーに渡し、`127.0.0.1` の URL は書かない。`--mode auto` / `tailscale`（tailnet 公開）は、ユーザーが別端末からの閲覧を明示した場合に限って使う。
 11. preview 起動直後に、Monitor ツールで `watch-comments` を開始する。これによりブラウザからのコメントを自動検知できるようになる。Monitor 起動コマンド: `python3 -m scripts.html_review_workbench.cli watch-comments --root <output-dir>`。イベント受信後の処理は「コメント自動回答と解決待ちゲート」セクションに従う。
 12. ユーザーがコメントを入れたら「レビューコメントへの対応」セクションに従う。
@@ -482,6 +483,7 @@ python3 -m scripts.html_review_workbench.cli notify-update \
 
 - `index.html` と `renderer-manifest.json` が生成され、`validate` が `status: ok` を返している。
 - `check-model` が `status: ok` 相当の成功終了を返している。
+- 初めて見せる設計資料では、初見の試問を済ませて `annotations/cold-read-1.txt` が残っている（省いたときは理由を最終応答に書いている）。
 - preview有効時は、レビュー用URLをユーザーへ提示している。
 - レビュー取り込み後、`annotations/review-cycle-state.json` が生成されている。
 - 回答・受領・確認依頼が必要なコメントには、`add-reply` によりHTMLコメントスレッド上のagent replyが追加されている。
